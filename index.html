@@ -1,0 +1,2400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>우리 반 실시간 마피아 게임</title>
+  <!-- Firebase Compat SDK (단일 HTML 동작용) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- QR 코드 생성 & PDF 텍스트 추출용 경량 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-sub: #f1f5f9;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #0ea5e9;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+      --desk-bg: #ffffff;
+      --desk-selected: #dbeafe;
+      --desk-selected-border: #2563eb;
+      --desk-dead: #e2e8f0;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --transition: 0.35s ease;
+    }
+
+    body.night-theme {
+      --bg-main: #0b1120;
+      --bg-card: #162033;
+      --bg-sub: #1e293b;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --desk-bg: #1e293b;
+      --desk-selected: #1e3a8a;
+      --desk-selected-border: #60a5fa;
+      --desk-dead: #0f172a;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      transition: background-color var(--transition), color var(--transition);
+      min-height: 100vh;
+      padding-bottom: 110px;
+    }
+
+    /* 상단 헤더 */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+
+    .room-badge {
+      background: var(--primary);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* 버튼 공통 */
+    button, .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+      border-color: var(--success);
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #ffffff;
+      border-color: var(--warning);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+
+    /* 레이아웃 컨테이너 */
+    .container {
+      max-width: 1120px;
+      margin: 16px auto;
+      padding: 0 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 입력 폼 */
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .col {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text-sub);
+    }
+
+    /* 접이식 가이드 (details) */
+    details {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-sub);
+      padding: 10px 14px;
+      margin-top: 10px;
+    }
+
+    summary {
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.92rem;
+      user-select: none;
+    }
+
+    details .guide-body {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text-main);
+    }
+
+    details .guide-body ol, details .guide-body ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+
+    /* 배너 & 타이머 */
+    .phase-banner {
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 2px solid var(--primary);
+      background: var(--bg-card);
+    }
+
+    .phase-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .timer-box {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--primary);
+      background: var(--bg-sub);
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* 자리 배치도 격자 */
+    .desk-board-wrapper {
+      overflow-x: auto;
+      padding: 6px 2px;
+    }
+
+    .chalkboard {
+      text-align: center;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 6px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+
+    .desk-grid {
+      display: grid;
+      gap: 8px;
+      min-width: 320px;
+    }
+
+    .desk-cell {
+      background: var(--desk-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+      user-select: none;
+    }
+
+    .desk-cell:hover {
+      border-color: var(--primary);
+    }
+
+    .desk-cell.empty-slot {
+      border-style: dashed;
+      opacity: 0.45;
+      background: transparent;
+    }
+
+    .desk-cell.selected {
+      background: var(--desk-selected);
+      border-color: var(--desk-selected-border);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.22);
+    }
+
+    .desk-cell.dead {
+      background: var(--desk-dead);
+      opacity: 0.65;
+      text-decoration: line-through;
+    }
+
+    .desk-cell.is-me {
+      border-color: var(--success);
+    }
+
+    .desk-name {
+      font-weight: 800;
+      font-size: 0.96rem;
+      word-break: keep-all;
+    }
+
+    .desk-badges {
+      display: flex;
+      gap: 3px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+      font-size: 0.72rem;
+    }
+
+    .badge {
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+    }
+
+    .badge-shield { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+    .badge-done { background: #dcfce7; color: #166534; border-color: #22c55e; }
+    .badge-role { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+    .badge-civ { background: #e0f2fe; color: #075985; border-color: #38bdf8; }
+
+    /* 채팅 및 빠른 멘트 */
+    .chat-box {
+      height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--bg-sub);
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chat-msg {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .chat-msg.system {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1e3a8a;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    body.night-theme .chat-msg.system {
+      background: #1e3a8a;
+      color: #e0f2fe;
+    }
+
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .chip-btn {
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-sub);
+    }
+
+    /* 왼쪽 아래 역할 보안 카드 */
+    .secret-role-dock {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: 60;
+      width: 250px;
+      max-width: calc(100vw - 28px);
+      background: var(--bg-card);
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .secret-role-dock.hidden-content .secret-body {
+      filter: blur(8px);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    /* 중앙 역할 재확인 플로팅 버튼 */
+    .center-peek-bar {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 55;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 접이식 사이드 규칙 패널 */
+    .rule-drawer {
+      position: fixed;
+      top: 60px;
+      right: 14px;
+      width: 340px;
+      max-width: calc(100vw - 28px);
+      max-height: 78vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+      z-index: 70;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      display: none;
+    }
+
+    .rule-drawer.open {
+      display: block;
+    }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+
+    /* 표 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    th {
+      background: var(--bg-sub);
+    }
+
+    .hidden { display: none !important; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .text-sm { font-size: 0.85rem; color: var(--text-sub); }
+    .text-danger { color: var(--danger); font-weight: 700; }
+    .text-success { color: var(--success); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 고정 바 -->
+  <header>
+    <div class="brand">
+      <span>🕵️ 우리 반 마피아</span>
+      <span id="headerRoomBadge" class="room-badge hidden">방 없음</span>
+    </div>
+    <div class="header-actions">
+      <button id="btnAudioToggle" class="btn-sm" onclick="toggleAudio()">🔇 소리 꺼짐</button>
+      <button id="btnTTSToggle" class="btn-sm" onclick="toggleTTS()">🗣️ 사회자 음성: OFF</button>
+      <button class="btn-sm" onclick="toggleRuleDrawer()">📖 역할·규칙 보기</button>
+    </div>
+  </header>
+
+  <!-- 접이식 규칙 & 역할 설명 패널 -->
+  <div id="ruleDrawer" class="rule-drawer">
+    <div class="card-title">
+      <span>📖 게임 규칙 & 역할 안내</span>
+      <button class="btn-sm" onclick="toggleRuleDrawer()">닫기 ✕</button>
+    </div>
+    <div style="font-size:0.86rem; line-height:1.55;">
+      <p><strong>🤝 우리 반 3대 약속</strong></p>
+      <ul style="padding-left:18px; margin-bottom:10px;">
+        <li>친구 태블릿 화면 몰래 보지 않기</li>
+        <li>근거 없이 같은 친구만 계속 찍지 않기</li>
+        <li>탈락해도 소리 내어 정체 말하지 않기</li>
+      </ul>
+      <p><strong>🎭 기본 세트 역할</strong></p>
+      <ul style="padding-left:18px; margin-bottom:10px;">
+        <li><strong>마피아:</strong> 밤마다 시민 1명을 공격합니다. 시민 수와 같거나 많아지면 승리!</li>
+        <li><strong>경찰:</strong> 밤마다 1명을 조사해 마피아인지 확인합니다.</li>
+        <li><strong>의사:</strong> 밤마다 1명을 치료해 마피아 공격을 막아냅니다.</li>
+        <li><strong>시민:</strong> 낮 토론과 투표로 마피아를 모두 찾아내면 승리! (밤에는 위장 지목)</li>
+      </ul>
+      <p><strong>✨ 확장 세트 추가 역할</strong></p>
+      <ul style="padding-left:18px; margin-bottom:10px;">
+        <li><strong>정치인 (시민 팀):</strong> 낮 투표로 처형당하지 않고 1회 생존하며, 투표 시 2표로 계산됩니다.</li>
+        <li><strong>스파이 (마피아 팀):</strong> 밤마다 1명의 정확한 직업을 엿봅니다. 경찰 조사에는 '시민'으로 보입니다.</li>
+      </ul>
+      <p><strong>🛡️ 특별 보호 규칙</strong></p>
+      <ul style="padding-left:18px;">
+        <li>직전 판 <strong>1일차 첫 탈락자</strong>는 다음 판 1일차에 자동 보호됩니다.</li>
+        <li>탈락 후에는 <strong>관전 추리 미션</strong>으로 진짜 마피아를 맞혀보세요!</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 메인 컨테이너 -->
+  <div class="container">
+
+    <!-- 1단계: 입장 및 방장 Firebase 연결 화면 -->
+    <div id="viewLanding">
+      <!-- 학생 초대 링크로 들어왔을 때 자동 표시되는 빠른 입장 카드 -->
+      <div id="studentQuickJoinCard" class="card hidden">
+        <div class="card-title">🎒 학생 입장하기 (<span id="joinRoomLabel" class="text-success"></span>)</div>
+        <div class="row">
+          <div class="col">
+            <label>내 이름 (학급 명렬표와 똑같이 입력해 주세요)</label>
+            <input type="text" id="studentNameInput" placeholder="예: 김민준" maxlength="12" />
+          </div>
+          <div style="align-self:flex-end;">
+            <button class="btn-primary" onclick="joinAsStudent()">방 입장하기 🚀</button>
+          </div>
+        </div>
+        <details class="mt-3" open>
+          <summary>💡 처음 하는 친구를 위한 10초 설명서</summary>
+          <div class="guide-body">
+            <ul>
+              <li>입장 후 방장 선생님이 게임을 시작하면 <strong>왼쪽 아래</strong>에 내 비밀 역할이 3초 뒤에 나타납니다.</li>
+              <li><strong>밤</strong>에는 모든 친구가 1명을 터치하고 <strong>[선택 확정]</strong>을 누릅니다. (시민도 똑같이 눌러요!)</li>
+              <li><strong>낮</strong>에는 채팅이나 말로 의견을 나누고, 의심되는 친구를 투표합니다.</li>
+            </ul>
+          </div>
+        </details>
+      </div>
+
+      <!-- 방장(선생님) 방 만들기 카드 -->
+      <div id="hostSetupCard" class="card">
+        <div class="card-title">
+          <span>🏫 방장(선생님) 방 만들기 & 실시간 연결</span>
+          <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" class="btn btn-sm">🔗 Firebase 콘솔 열기</a>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <label>1. Firebase 설정 코드 (firebaseConfig 통째로 붙여넣기)</label>
+            <textarea id="firebaseConfigInput" rows="4" placeholder="const firebaseConfig = { apiKey: '...', databaseURL: '...', ... }; 형태 그대로 붙여넣으면 자동 인식됩니다."></textarea>
+          </div>
+        </div>
+
+        <details>
+          <summary>▶ Firebase 처음 만들어 보시나요? (클릭해서 4단계 안내 보기)</summary>
+          <div class="guide-body">
+            <ol>
+              <li>위 오른쪽 <strong>[Firebase 콘솔 열기]</strong>를 눌러 구글 계정으로 로그인한 뒤 <strong>프로젝트 만들기</strong>를 누릅니다. (Google 애널리틱스는 꺼도 됩니다.)</li>
+              <li>왼쪽 메뉴에서 <strong>빌드 → Realtime Database</strong>로 들어가 <strong>데이터베이스 만들기</strong>를 누르고, 보안 규칙에서 <strong>테스트 모드에서 시작</strong>을 선택합니다.</li>
+              <li>왼쪽 위 톱니바퀴(<strong>프로젝트 설정</strong>) → 아래쪽 <strong>내 앱 추가 → 웹(&lt;/&gt;)</strong> 아이콘을 눌러 앱을 등록합니다.</li>
+              <li>화면에 나오는 <code>const firebaseConfig = { ... };</code> 코드를 복사해 위 입력창에 <strong>통째로 붙여넣으세요.</strong> (한 번 저장하면 브라우저에 기억됩니다.)</li>
+            </ol>
+            <p class="mt-2 text-sm">※ 같은 Firebase를 가족/동료 선생님과 함께 쓰셔도 아래 <strong>과일 방 코드</strong>가 다르면 방이 완전히 분리됩니다.</p>
+          </div>
+        </details>
+
+        <div class="row mt-3">
+          <div class="col">
+            <label>2. 방 코드 (과일 자동 생성 / 직접 수정 가능)</label>
+            <div class="row" style="gap:6px;">
+              <input type="text" id="roomCodeInput" style="flex:1;" />
+              <button type="button" onclick="generateFruitRoomCode()">🎲 다른 과일 뽑기</button>
+            </div>
+          </div>
+          <div class="col">
+            <label>3. 방장 참여 방식</label>
+            <select id="hostModeSelect" onchange="toggleHostNameInput()">
+              <option value="spectate">👀 관람 모드 (선생님은 진행·전체 관전만)</option>
+              <option value="play">🎮 참여 모드 (선생님도 플레이어로 함께 참여)</option>
+            </select>
+          </div>
+          <div class="col hidden" id="hostNameCol">
+            <label>방장 플레이어 이름</label>
+            <input type="text" id="hostNameInput" placeholder="예: 선생님" maxlength="12" />
+          </div>
+        </div>
+
+        <div class="row mt-3">
+          <button class="btn-primary" onclick="createHostRoom()">✅ 연결하고 방 열기</button>
+          <button onclick="openDemoMode()">🧪 연결 없이 화면 미리보기(데모)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2단계: 대기실 및 방장 세팅 + 게임 본 화면 -->
+    <div id="viewGame" class="hidden">
+
+      <!-- 상단 상태 배너 -->
+      <div class="phase-banner">
+        <div>
+          <div id="phaseTitle" class="phase-title">⏳ 대기실 — 학생 입장 및 자리 배치 중</div>
+          <div id="phaseSub" class="text-sm mt-2">초대 링크를 공유해 학생들을 입장시켜 주세요.</div>
+        </div>
+        <div class="row">
+          <div id="timerDisplay" class="timer-box">--:--</div>
+          <div id="hostPhaseControls" class="row hidden">
+            <button class="btn-sm" onclick="adjustTimer(30)">+30초</button>
+            <button class="btn-warning btn-sm" onclick="hostForceNextPhase()">다음 단계로 ⏭️</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 방장 전용 대기실 설정 패널 -->
+      <div id="hostLobbyPanel" class="card hidden">
+        <div class="card-title">
+          <span>⚙️ 방장 게임 설정 & 초대 링크</span>
+          <span class="text-sm">현재 접속자: <strong id="lobbyPlayerCount">0</strong>명 (최대 40명)</span>
+        </div>
+
+        <!-- 초대 링크 및 QR -->
+        <div class="row" style="background:var(--bg-sub); padding:12px; border-radius:10px; margin-bottom:14px;">
+          <div class="col">
+            <label>학생 초대 링크 (이 링크로 접속하면 Firebase 설정 없이 바로 입장합니다)</label>
+            <div class="row" style="gap:6px;">
+              <input type="text" id="shareUrlInput" readonly />
+              <button class="btn-primary" onclick="copyShareUrl()">📋 링크 복사</button>
+              <button onclick="toggleQrBox()">📱 QR 코드</button>
+            </div>
+            <div id="qrBox" class="hidden mt-2" style="background:#fff; padding:10px; border-radius:8px; display:inline-block;"></div>
+          </div>
+        </div>
+
+        <!-- 역할 세트 및 5명 단위 인원 배분 -->
+        <div class="row">
+          <div class="col">
+            <label>역할 세트 선택</label>
+            <select id="roleSetSelect" onchange="recalcRoleCounts()">
+              <option value="basic">기본 세트 (마피아 · 경찰 · 의사 · 시민)</option>
+              <option value="extended">확장 세트 (기본 + 정치인 · 스파이)</option>
+            </select>
+            <p id="roleSetDesc" class="text-sm mt-2">기본 세트: 가장 깔끔하고 직관적인 4개 기본 직업으로 진행합니다.</p>
+          </div>
+          <div class="col">
+            <label>타이머 & 규칙 옵션</label>
+            <div class="row" style="gap:6px;">
+              <div style="flex:1;">
+                <span class="text-sm">밤(초)</span>
+                <input type="number" id="nightSecInput" value="35" min="15" max="120" />
+              </div>
+              <div style="flex:1;">
+                <span class="text-sm">낮 변명(초)</span>
+                <input type="number" id="daySecInput" value="150" min="30" max="600" />
+              </div>
+              <div style="flex:1;">
+                <span class="text-sm">투표(초)</span>
+                <input type="number" id="voteSecInput" value="40" min="15" max="120" />
+              </div>
+            </div>
+            <div class="row mt-2">
+              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="optDay1Safe" checked /> 첫날 낮 처형 유예(탐색 라운드)
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="optAnonVote" /> 무기명(익명) 투표
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 인원수 자동 계산 결과 -->
+        <div class="mt-3" style="background:var(--bg-sub); padding:10px 12px; border-radius:8px;">
+          <div class="row" style="justify-content:space-between;">
+            <strong>📊 인원 배분 (5명 단위 자동 추천 · 수동 조정 가능)</strong>
+            <button class="btn-sm" onclick="recalcRoleCounts()">자동 비율 재계산</button>
+          </div>
+          <div class="row mt-2">
+            <div><label>마피아</label><input type="number" id="cntMafia" min="1" max="12" value="1" style="width:70px;" onchange="updateCitizenCount()" /></div>
+            <div><label>경찰</label><input type="number" id="cntPolice" min="0" max="5" value="1" style="width:70px;" onchange="updateCitizenCount()" /></div>
+            <div><label>의사</label><input type="number" id="cntDoctor" min="0" max="5" value="0" style="width:70px;" onchange="updateCitizenCount()" /></div>
+            <div class="ext-role-box hidden"><label>정치인</label><input type="number" id="cntPolitician" min="0" max="3" value="0" style="width:70px;" onchange="updateCitizenCount()" /></div>
+            <div class="ext-role-box hidden"><label>스파이</label><input type="number" id="cntSpy" min="0" max="3" value="0" style="width:70px;" onchange="updateCitizenCount()" /></div>
+            <div><label>시민(자동)</label><input type="number" id="cntCitizen" readonly style="width:70px; background:var(--bg-card);" /></div>
+          </div>
+        </div>
+
+        <!-- 자리 배치도 편집 도구 -->
+        <div class="mt-3" style="background:var(--bg-sub); padding:10px 12px; border-radius:8px;">
+          <div class="row" style="justify-content:space-between;">
+            <strong>🪑 교실 자리 배치 편집기</strong>
+            <div class="row" style="gap:5px;">
+              <button class="btn-sm" onclick="arrangeAlphabetical()">가나다순 정렬</button>
+              <button class="btn-sm" onclick="changeGridCols(-1)">열 -</button>
+              <button class="btn-sm" onclick="changeGridCols(1)">열 +</button>
+              <button class="btn-sm" onclick="addEmptyDesk()">+ 빈 책상/통로</button>
+              <button class="btn-sm" onclick="saveSeatLayoutLocal()">💾 자리 저장</button>
+              <button class="btn-sm" onclick="loadSeatLayoutLocal()">📂 불러오기</button>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <label class="btn btn-sm" style="margin:0;">
+              📄 자리표 PDF / 텍스트 업로드
+              <input type="file" id="seatFileInput" accept=".pdf,.txt,.csv" class="hidden" onchange="handleSeatFileUpload(event)" />
+            </label>
+            <span class="text-sm">※ 대기실에서 두 자리를 차례로 클릭하면 위치가 맞바뀌며, 빈칸으로 비울 수도 있습니다.</span>
+          </div>
+        </div>
+
+        <div class="row mt-3" style="justify-content:flex-end;">
+          <button class="btn-success" style="font-size:1.05rem; padding:11px 22px;" onclick="startGame()">🎮 게임 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 자리 배치도 메인 보드 -->
+      <div class="card">
+        <div class="card-title">
+          <span>🏫 교실 자리 배치도</span>
+          <span id="boardHint" class="text-sm">자리를 터치하여 대상을 선택하세요.</span>
+        </div>
+        <div class="desk-board-wrapper">
+          <div class="chalkboard">앞 (칠 판 / 교 탁)</div>
+          <div id="deskGrid" class="desk-grid"></div>
+        </div>
+
+        <!-- 2단계 실수 방지 지목/투표 확정 바 -->
+        <div id="actionConfirmBar" class="hidden mt-3" style="background:var(--bg-sub); padding:12px; border-radius:10px; border:2px solid var(--primary);">
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <span id="actionPromptText" style="font-weight:800;">선택 대상: 없음</span>
+              <div id="actionSubText" class="text-sm">1차 터치로 고른 뒤 [선택 확정]을 눌러주세요.</div>
+            </div>
+            <div class="row">
+              <button id="btnConfirmAction" class="btn-primary" onclick="confirmPlayerAction()" disabled>✅ 선택 확정</button>
+              <button id="btnCancelAction" class="hidden" onclick="cancelPlayerAction()">🔄 다시 고르기</button>
+              <button id="btnAbstainVote" class="hidden" onclick="castAbstainVote()">🏳️ 기권하기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 탈락자 전용 관전 추리 미션 바 -->
+        <div id="spectatorMissionBar" class="hidden mt-3" style="background:var(--bg-sub); padding:12px; border-radius:10px; border:1px dashed var(--warning);">
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <strong>🔍 관전 추리 미션: 진짜 마피아는 누구일까요?</strong>
+              <div class="text-sm">자리 배치도에서 마피아로 의심되는 친구를 눌러 예측을 남겨보세요! (게임 종료 후 공개)</div>
+            </div>
+            <div id="spectatorGuessStatus" class="text-success">현재 예측: 미선택</div>
+          </div>
+        </div>
+
+        <!-- 방장 긴급 진행 도구 (게임 중 표시) -->
+        <div id="hostInGameTools" class="hidden mt-3" style="border-top:1px solid var(--border); padding-top:10px;">
+          <div class="row" style="justify-content:space-between;">
+            <span class="text-sm"><strong>🛡️ 방장 진행 도구:</strong> 선택한 자리 보호 / 채팅 통제</span>
+            <div class="row" style="gap:6px;">
+              <button class="btn-sm" onclick="hostToggleShieldSelected()">🛡️ 선택 학생 이번 라운드 보호</button>
+              <button class="btn-sm" id="btnHostChatLock" onclick="hostToggleChatLock()">🔒 채팅 일시잠금</button>
+              <button class="btn-sm btn-danger" onclick="hostEndGameManual()">종료 및 정체 공개</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 낮 변명 & 도배 방지 채팅 패널 -->
+      <div id="chatCard" class="card">
+        <div class="card-title">
+          <span>💬 학급 토론 & 변명 채팅</span>
+          <span id="chatStatusBadge" class="text-sm">낮 변명 시간에 열립니다</span>
+        </div>
+        <div id="chatBox" class="chat-box"></div>
+
+        <!-- 핵심 5개 빠른 멘트 칩 -->
+        <div class="quick-chips">
+          <button class="chip-btn" onclick="insertQuickPhrase('저는 진짜 시민입니다! 억울해요.')">🙋 결백 어필</button>
+          <button class="chip-btn" onclick="insertQuickPhrase('[OO]님, 그렇게 생각한 이유가 궁금해요!')">❓ 이유 질문</button>
+          <button class="chip-btn" onclick="insertQuickPhrase('[OO]님이 아까부터 조금 수상해 보여요.')">👀 수상 지목</button>
+          <button class="chip-btn" onclick="insertQuickPhrase('이야기를 조금 더 들어보고 신중하게 투표합시다.')">✋ 신중 제안</button>
+          <button class="chip-btn" onclick="insertQuickPhrase('저도 [OO]님 생각에 동의합니다.')">👍 동의 표현</button>
+        </div>
+
+        <div class="row" style="gap:6px;">
+          <input type="text" id="chatInput" placeholder="변명이나 추리 내용을 입력하세요 (최대 50자)" maxlength="50" onkeydown="if(event.key==='Enter') sendChatMessage()" />
+          <button id="btnSendChat" class="btn-primary" onclick="sendChatMessage()">전송</button>
+        </div>
+      </div>
+
+      <!-- 게임 종료 후 전체 정체 공개 & 다음 판 가중치 추첨 패널 -->
+      <div id="gameOverCard" class="card hidden" style="border:2px solid var(--success);">
+        <div class="card-title">
+          <span id="winnerHeadline" style="font-size:1.25rem;">🎉 게임 종료!</span>
+          <span id="roundCountBadge" class="badge">누적 1판 완료</span>
+        </div>
+        <div id="gameOverSummary" style="line-height:1.6; margin-bottom:12px;"></div>
+        <div id="hostNextRoundBox" class="hidden row" style="justify-content:flex-end; border-top:1px solid var(--border); padding-top:12px;">
+          <span class="text-sm">※ 이전 판 핵심 역할 이력을 반영해 <strong>1 → 1:3 → 1:3:6</strong> 가중치로 추첨합니다.</span>
+          <button class="btn-success" onclick="startNextGameWeighted()">🔁 다음 판 진행하기 (가중치 추첨)</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 왼쪽 아래 역할 보안 도크 -->
+  <div id="secretRoleDock" class="secret-role-dock hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <strong style="font-size:0.85rem;">🔐 내 비밀 카드</strong>
+      <button class="btn-sm" style="padding:2px 7px; font-size:0.75rem;" onclick="toggleSecretMask()">가리기/보기</button>
+    </div>
+    <div id="secretBody" class="secret-body">
+      <div id="myRoleName" style="font-size:1.1rem; font-weight:900; color:var(--primary);">역할 대기 중</div>
+      <div id="myRoleDesc" class="text-sm mt-2" style="line-height:1.45;">게임이 시작되면 여기에 안내가 표시됩니다.</div>
+    </div>
+  </div>
+
+  <!-- 오른쪽 아래 빠른 역할 확인 버튼 -->
+  <div id="centerPeekBar" class="center-peek-bar hidden">
+    <button class="btn-primary" onclick="peekRoleTemporarily()">👁️ 내 역할 4초간 다시 확인</button>
+  </div>
+
+  <!-- 상황 알림 / 3초 가림 안내 모달 -->
+  <div id="eventModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="modalEmoji" style="font-size:2.6rem; margin-bottom:8px;">🌙</div>
+      <h2 id="modalTitle" style="margin-bottom:8px;">밤이 되었습니다</h2>
+      <p id="modalText" style="line-height:1.6; color:var(--text-sub); margin-bottom:16px;"></p>
+      <button id="modalCloseBtn" class="btn-primary" onclick="closeEventModal()">확인</button>
+    </div>
+  </div>
+
+<script>
+  /* =========================================================
+     1. 전역 상태 & 상수 정의
+  ========================================================= */
+  const FRUITS = [
+    '사과','딸기','수박','포도','복숭아','바나나','귤','키위','망고','체리',
+    '자두','멜론','파인애플','블루베리','오렌지','배','감','참외','청포도','한라봉',
+    '레몬','라임','석류','살구','무화과','코코넛','애플망고','천혜향','거봉','유자'
+  ];
+
+  const ROLE_META = {
+    mafia: { name: '마피아 🕶️', team: 'mafia', special: true, desc: '밤마다 동료 마피아와 함께 시민 1명을 공격합니다. 시민 수와 같아지면 승리!' },
+    police: { name: '경찰 👮', team: 'citizen', special: true, desc: '밤마다 1명을 조사해 마피아 여부를 확인합니다.' },
+    doctor: { name: '의사 🩺', team: 'citizen', special: true, desc: '밤마다 1명을 치료해 마피아의 공격으로부터 살려냅니다.' },
+    politician: { name: '정치인 🎖️', team: 'citizen', special: true, desc: '낮 투표로 1회 처형당하지 않고 살아남으며, 투표 시 2표로 계산됩니다.' },
+    spy: { name: '스파이 🕵️', team: 'mafia', special: true, desc: '밤마다 1명의 정확한 역할을 엿봅니다. 경찰 조사에는 시민으로 보입니다.' },
+    citizen: { name: '시민 🧑', team: 'citizen', special: false, desc: '낮 토론과 투표로 마피아를 찾아내세요! 밤에는 위장 지목을 수행합니다.' }
+  };
+
+  let db = null;
+  let roomRef = null;
+  let isDemo = false;
+  let appState = {
+    roomId: '',
+    isHost: false,
+    hostMode: 'spectate', // 'spectate' | 'play'
+    myId: '',
+    myName: '',
+    selectedTargetId: null,
+    confirmedTargetId: null,
+    swapSourceIndex: null,
+    lastChatTime: 0,
+    lastChatText: '',
+    lastPhaseKey: '',
+    secretHideTimer: null,
+    localTimerInterval: null
+  };
+
+  let roomData = null; // Firebase에서 동기화되는 방 전체 상태
+
+  /* =========================================================
+     2. Web Audio API 무설치 BGM & 효과음 엔진
+  ========================================================= */
+  const SoundEngine = {
+    ctx: null,
+    enabled: false,
+    ttsEnabled: false,
+    bgmTimer: null,
+    step: 0,
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    },
+
+    playTone(freq, duration = 0.25, type = 'sine', gainVal = 0.08) {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    },
+
+    playSfx(kind) {
+      if (kind === 'click') this.playTone(520, 0.08, 'triangle', 0.05);
+      if (kind === 'confirm') {
+        this.playTone(587.33, 0.12, 'sine', 0.08);
+        setTimeout(() => this.playTone(880, 0.2, 'sine', 0.08), 110);
+      }
+      if (kind === 'night') {
+        this.playTone(220, 0.5, 'sine', 0.1);
+        setTimeout(() => this.playTone(164.81, 0.7, 'sine', 0.1), 250);
+      }
+      if (kind === 'day') {
+        this.playTone(440, 0.2, 'triangle', 0.09);
+        setTimeout(() => this.playTone(554.37, 0.2, 'triangle', 0.09), 160);
+        setTimeout(() => this.playTone(659.25, 0.4, 'triangle', 0.09), 320);
+      }
+      if (kind === 'save') {
+        this.playTone(523.25, 0.15, 'sine', 0.1);
+        setTimeout(() => this.playTone(659.25, 0.15, 'sine', 0.1), 130);
+        setTimeout(() => this.playTone(783.99, 0.35, 'sine', 0.1), 260);
+      }
+      if (kind === 'elim') {
+        this.playTone(146.83, 0.45, 'sawtooth', 0.07);
+        setTimeout(() => this.playTone(110, 0.65, 'sawtooth', 0.07), 220);
+      }
+    },
+
+    startBgm(mode = 'day') {
+      this.stopBgm();
+      if (!this.enabled) return;
+      const dayNotes = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+      const nightNotes = [130.81, 155.56, 196.00, 155.56, 116.54, 146.83, 174.61, 146.83];
+      this.bgmTimer = setInterval(() => {
+        if (!this.enabled) return;
+        const notes = mode === 'night' ? nightNotes : dayNotes;
+        const freq = notes[this.step % notes.length];
+        this.playTone(freq, mode === 'night' ? 0.9 : 0.65, 'sine', mode === 'night' ? 0.035 : 0.025);
+        this.step++;
+      }, mode === 'night' ? 1100 : 850);
+    },
+
+    stopBgm() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    },
+
+    speak(text) {
+      if (!this.ttsEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ko-KR';
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+  };
+
+  function toggleAudio() {
+    SoundEngine.enabled = !SoundEngine.enabled;
+    const btn = document.getElementById('btnAudioToggle');
+    if (SoundEngine.enabled) {
+      SoundEngine.init();
+      btn.textContent = '🔊 소리 켜짐';
+      btn.classList.add('btn-primary');
+      if (roomData && roomData.phase) {
+        SoundEngine.startBgm(roomData.phase.startsWith('night') ? 'night' : 'day');
+      }
+    } else {
+      SoundEngine.stopBgm();
+      btn.textContent = '🔇 소리 꺼짐';
+      btn.classList.remove('btn-primary');
+    }
+  }
+
+  function toggleTTS() {
+    SoundEngine.ttsEnabled = !SoundEngine.ttsEnabled;
+    const btn = document.getElementById('btnTTSToggle');
+    btn.textContent = SoundEngine.ttsEnabled ? '🗣️ 사회자 음성: ON' : '🗣️ 사회자 음성: OFF';
+    if (SoundEngine.ttsEnabled) btn.classList.add('btn-primary');
+    else btn.classList.remove('btn-primary');
+  }
+
+  /* =========================================================
+     3. 초기 로드, 과일 방 코드 생성 & URL 파라미터 파싱
+  ========================================================= */
+  window.addEventListener('DOMContentLoaded', () => {
+    generateFruitRoomCode();
+
+    // 저장된 Firebase Config 불러오기
+    const savedCfg = localStorage.getItem('mafia_firebase_cfg');
+    if (savedCfg) {
+      document.getElementById('firebaseConfigInput').value = savedCfg;
+    }
+
+    // URL 초대 링크(?room=...&cfg=...) 확인
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = params.get('room');
+    const urlCfg = params.get('cfg');
+
+    if (urlRoom && urlCfg) {
+      try {
+        const decodedCfg = decodeURIComponent(escape(atob(urlCfg)));
+        document.getElementById('firebaseConfigInput').value = decodedCfg;
+        appState.roomId = urlRoom;
+        document.getElementById('joinRoomLabel').textContent = urlRoom;
+        document.getElementById('studentQuickJoinCard').classList.remove('hidden');
+
+        // 새로고침 복구용 세션 확인
+        const savedSession = JSON.parse(sessionStorage.getItem('mafia_session_' + urlRoom) || 'null');
+        if (savedSession && savedSession.myId && !savedSession.isHost) {
+          document.getElementById('studentNameInput').value = savedSession.myName || '';
+          joinAsStudent(savedSession.myId);
+        }
+      } catch (e) {
+        console.warn('초대 링크 파싱 오류:', e);
+      }
+    }
+  });
+
+  function generateFruitRoomCode() {
+    const fruit = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+    const num = String(Math.floor(Math.random() * 90) + 10);
+    document.getElementById('roomCodeInput').value = `${fruit}-${num}`;
+  }
+
+  function toggleHostNameInput() {
+    const mode = document.getElementById('hostModeSelect').value;
+    document.getElementById('hostNameCol').classList.toggle('hidden', mode !== 'play');
+  }
+
+  function parseFirebaseConfig(raw) {
+    const text = raw.trim();
+    if (!text) throw new Error('Firebase 설정 코드를 입력해 주세요.');
+    // JSON 형태거나 JS 객체 리터럴 형태 모두 추출
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) {
+      throw new Error('중괄호 { ... } 가 포함된 firebaseConfig 코드를 붙여넣어 주세요.');
+    }
+    const objStr = text.slice(start, end + 1);
+    const fn = new Function('return (' + objStr + ');');
+    const cfg = fn();
+    if (!cfg || !cfg.apiKey || !cfg.databaseURL) {
+      throw new Error('apiKey 또는 databaseURL이 보이지 않습니다. Realtime Database를 생성한 뒤 설정 코드를 다시 복사해 주세요.');
+    }
+    return cfg;
+  }
+
+  function initFirebaseApp(cfg) {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(cfg);
+    }
+    db = firebase.database();
+  }
+
+  /* =========================================================
+     4. 방장 방 개설 & 학생 입장
+  ========================================================= */
+  async function createHostRoom() {
+    try {
+      const rawCfg = document.getElementById('firebaseConfigInput').value;
+      const cfg = parseFirebaseConfig(rawCfg);
+      const roomId = document.getElementById('roomCodeInput').value.trim();
+      if (!roomId) return alert('방 코드를 입력해 주세요.');
+
+      const hostMode = document.getElementById('hostModeSelect').value;
+      const hostName = document.getElementById('hostNameInput').value.trim() || '선생님';
+
+      localStorage.setItem('mafia_firebase_cfg', rawCfg);
+      initFirebaseApp(cfg);
+
+      appState.isHost = true;
+      appState.hostMode = hostMode;
+      appState.roomId = roomId;
+      appState.myId = 'host_' + Math.random().toString(36).slice(2, 8);
+      appState.myName = hostName;
+
+      // 방장은 기본적으로 교실 스피커용 사운드 ON 권장
+      if (!SoundEngine.enabled) toggleAudio();
+
+      roomRef = db.ref('rooms/' + encodeURIComponent(roomId));
+      const snap = await roomRef.once('value');
+
+      if (!snap.exists()) {
+        const initialPlayers = {};
+        const initialSeats = [];
+        if (hostMode === 'play') {
+          initialPlayers[appState.myId] = {
+            id: appState.myId,
+            name: hostName,
+            alive: true,
+            role: 'citizen',
+            specialCount: 0,
+            shielded: false,
+            politicianUsed: false
+          };
+          initialSeats.push({ type: 'player', playerId: appState.myId });
+        }
+
+        await roomRef.set({
+          roomId,
+          phase: 'lobby', // lobby | night | day_talk | day_vote | gameover
+          dayCount: 0,
+          gameNumber: 0,
+          timerEnd: 0,
+          gridCols: 5,
+          seats: initialSeats,
+          players: initialPlayers,
+          settings: {
+            roleSet: 'basic',
+            nightSec: 35,
+            daySec: 150,
+            voteSec: 40,
+            day1Safe: true,
+            anonVote: false,
+            chatLocked: false
+          },
+          lastFirstElimId: null,
+          actions: {},
+          votes: {},
+          spectatorGuesses: {},
+          chat: {
+            welcome: {
+              sender: '안내',
+              text: `🎉 [${roomId}] 방이 열렸습니다! 친구들이 모두 입장할 때까지 기다려 주세요.`,
+              system: true,
+              ts: Date.now()
+            }
+          }
+        });
+      }
+
+      // 공유 URL 생성
+      const encodedCfg = btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}?room=${encodeURIComponent(roomId)}&cfg=${encodeURIComponent(encodedCfg)}`;
+      document.getElementById('shareUrlInput').value = shareUrl;
+
+      enterGameScreen();
+      subscribeRoom();
+    } catch (err) {
+      alert('연결 오류: ' + err.message);
+    }
+  }
+
+  async function joinAsStudent(reuseId = null) {
+    try {
+      const rawCfg = document.getElementById('firebaseConfigInput').value;
+      const cfg = parseFirebaseConfig(rawCfg);
+      const name = document.getElementById('studentNameInput').value.trim();
+      if (!name) return alert('이름을 입력해 주세요!');
+
+      initFirebaseApp(cfg);
+      appState.isHost = false;
+      appState.myName = name;
+      appState.myId = reuseId || ('stu_' + Math.random().toString(36).slice(2, 9));
+
+      sessionStorage.setItem('mafia_session_' + appState.roomId, JSON.stringify({
+        myId: appState.myId,
+        myName: appState.myName,
+        isHost: false
+      }));
+
+      roomRef = db.ref('rooms/' + encodeURIComponent(appState.roomId));
+      const snap = await roomRef.once('value');
+      if (!snap.exists()) {
+        return alert('아직 방장 선생님이 방을 열지 않았거나 방 코드가 다릅니다.');
+      }
+
+      const data = snap.val();
+      const players = data.players || {};
+
+      // 동일 이름 기존 플레이어가 있으면 재접속 연결
+      const existing = Object.values(players).find(p => p.name === name);
+      if (existing) {
+        appState.myId = existing.id;
+      } else {
+        if (Object.keys(players).length >= 40) {
+          return alert('최대 인원(40명)이 모두 찼습니다.');
+        }
+        if (data.phase !== 'lobby') {
+          return alert('이미 게임이 진행 중입니다. 다음 판에 참여해 주세요!');
+        }
+        await roomRef.child('players/' + appState.myId).set({
+          id: appState.myId,
+          name,
+          alive: true,
+          role: 'citizen',
+          specialCount: 0,
+          shielded: false,
+          politicianUsed: false
+        });
+        const seats = data.seats || [];
+        seats.push({ type: 'player', playerId: appState.myId });
+        await roomRef.child('seats').set(seats);
+      }
+
+      enterGameScreen();
+      subscribeRoom();
+    } catch (err) {
+      alert('입장 오류: ' + err.message);
+    }
+  }
+
+  function enterGameScreen() {
+    document.getElementById('viewLanding').classList.add('hidden');
+    document.getElementById('viewGame').classList.remove('hidden');
+    const badge = document.getElementById('headerRoomBadge');
+    badge.textContent = '🍎 ' + appState.roomId;
+    badge.classList.remove('hidden');
+
+    if (appState.isHost) {
+      document.getElementById('hostPhaseControls').classList.remove('hidden');
+      document.getElementById('hostInGameTools').classList.remove('hidden');
+    }
+  }
+
+  /* =========================================================
+     5. 실시간 동기화 및 UI 렌더링
+  ========================================================= */
+  function subscribeRoom() {
+    roomRef.on('value', (snap) => {
+      if (!snap.exists()) return;
+      roomData = snap.val();
+      renderAll();
+    });
+  }
+
+  function renderAll() {
+    if (!roomData) return;
+    const phase = roomData.phase || 'lobby';
+    const players = roomData.players || {};
+    const me = players[appState.myId];
+    const isPlayer = Boolean(me);
+
+    // 낮/밤 테마 전환
+    if (phase === 'night') {
+      document.body.classList.add('night-theme');
+    } else {
+      document.body.classList.remove('night-theme');
+    }
+
+    // 페이즈 전환 시 연출 및 BGM 갱신
+    const phaseKey = `${roomData.gameNumber}_${roomData.dayCount}_${phase}`;
+    if (appState.lastPhaseKey !== phaseKey) {
+      onPhaseChanged(phase, roomData.dayCount);
+      appState.lastPhaseKey = phaseKey;
+    }
+
+    // 상단 배너 텍스트
+    const titleEl = document.getElementById('phaseTitle');
+    const subEl = document.getElementById('phaseSub');
+    if (phase === 'lobby') {
+      titleEl.textContent = `⏳ 대기실 (${Object.keys(players).length}명 접속 중)`;
+      subEl.textContent = appState.isHost
+        ? '자리 배치와 인원수를 확인한 뒤 [게임 시작하기]를 눌러주세요.'
+        : '방장 선생님이 게임을 시작할 때까지 기다려 주세요.';
+    } else if (phase === 'night') {
+      titleEl.textContent = `🌙 ${roomData.dayCount}일차 밤이 되었습니다`;
+      subEl.textContent = '모두 조용히 한 명을 선택하고 [선택 확정]을 눌러주세요.';
+    } else if (phase === 'day_talk') {
+      titleEl.textContent = `☀️ ${roomData.dayCount}일차 낮 — 변명 및 토론 시간`;
+      subEl.textContent = '누가 마피아일까요? 채팅과 말로 자유롭게 이야기해 보세요!';
+    } else if (phase === 'day_vote') {
+      titleEl.textContent = `⚖️ ${roomData.dayCount}일차 낮 — 처형 투표 시간`;
+      subEl.textContent = '의심되는 친구 한 명을 골라 투표를 확정해 주세요.';
+    } else if (phase === 'gameover') {
+      titleEl.textContent = `🏁 게임 종료 — 전체 정체 공개`;
+      subEl.textContent = '모든 친구들의 실제 역할이 자리 배치도에 공개되었습니다!';
+    }
+
+    // 방장 대기실 패널 표시 여부
+    document.getElementById('hostLobbyPanel').classList.toggle('hidden', !(appState.isHost && phase === 'lobby'));
+    if (appState.isHost && phase === 'lobby') {
+      document.getElementById('lobbyPlayerCount').textContent = Object.keys(players).length;
+      recalcRoleCounts();
+    }
+
+    // 타이머 갱신
+    updateTimerDisplay();
+
+    // 자리 배치도 렌더링
+    renderDeskGrid();
+
+    // 플레이어 비밀 역할 카드 & 액션 바 렌더링
+    renderPlayerDockAndActions(me, isPlayer);
+
+    // 채팅 렌더링
+    renderChat();
+
+    // 게임 종료 리포트
+    renderGameOver();
+
+    // 방장 자동 페이즈 체크 (모든 생존자 행동 완료 시)
+    if (appState.isHost && !isDemo) {
+      checkAutoAdvance();
+    }
+  }
+
+  function onPhaseChanged(phase, dayCount) {
+    appState.selectedTargetId = null;
+    appState.confirmedTargetId = null;
+
+    if (phase === 'night') {
+      SoundEngine.playSfx('night');
+      SoundEngine.startBgm('night');
+      if (dayCount === 1) {
+        showEventModal('🔐', '역할 확인 보안 안내', '왼쪽 아래를 손으로 가려주세요! 3초 뒤 내 비밀 역할이 나타납니다.');
+        setTimeout(() => {
+          closeEventModal();
+          peekRoleTemporarily(6000);
+        }, 3000);
+      } else {
+        SoundEngine.speak(`${dayCount}일차 밤이 되었습니다. 모두 고개를 숙이고 대상을 선택해 주세요.`);
+      }
+    } else if (phase === 'day_talk') {
+      SoundEngine.playSfx('day');
+      SoundEngine.startBgm('day');
+      if (roomData.lastNightAnnouncement) {
+        const isSave = roomData.lastNightAnnouncement.includes('살아났습니다') || roomData.lastNightAnnouncement.includes('보호');
+        if (isSave) SoundEngine.playSfx('save');
+        else if (roomData.lastNightAnnouncement.includes('탈락')) SoundEngine.playSfx('elim');
+
+        showEventModal(isSave ? '✨' : '🌅', `${dayCount}일차 아침 소식`, roomData.lastNightAnnouncement);
+        SoundEngine.speak(roomData.lastNightAnnouncement);
+      }
+    } else if (phase === 'day_vote') {
+      SoundEngine.speak('이제 투표를 시작합니다. 의심되는 사람을 선택해 주세요.');
+    } else if (phase === 'gameover') {
+      SoundEngine.stopBgm();
+      SoundEngine.playSfx('day');
+    }
+  }
+
+  /* =========================================================
+     6. 자리 배치도 (격자 · 맞바꾸기 · 2단계 클릭 지목)
+  ========================================================= */
+  function renderDeskGrid() {
+    const grid = document.getElementById('deskGrid');
+    const cols = roomData.gridCols || 5;
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(92px, 1fr))`;
+
+    const players = roomData.players || {};
+    let seats = roomData.seats || [];
+
+    // seats에 누락된 플레이어가 있으면 자동 보충
+    const seatedIds = new Set(seats.filter(s => s.type === 'player').map(s => s.playerId));
+    Object.keys(players).forEach(pid => {
+      if (!seatedIds.has(pid)) seats.push({ type: 'player', playerId: pid });
+    });
+
+    const phase = roomData.phase;
+    const actions = roomData.actions || {};
+    const votes = roomData.votes || {};
+    const guesses = roomData.spectatorGuesses || {};
+
+    grid.innerHTML = '';
+    seats.forEach((seat, idx) => {
+      const cell = document.createElement('div');
+      cell.className = 'desk-cell';
+
+      if (seat.type !== 'player' || !players[seat.playerId]) {
+        cell.classList.add('empty-slot');
+        cell.innerHTML = `<span class="text-sm">${appState.isHost && phase === 'lobby' ? '빈 자리<br>(클릭 이동)' : ''}</span>`;
+        cell.onclick = () => onDeskClick(idx, null);
+        grid.appendChild(cell);
+        return;
+      }
+
+      const p = players[seat.playerId];
+      if (!p.alive) cell.classList.add('dead');
+      if (p.id === appState.myId) cell.classList.add('is-me');
+      if (appState.selectedTargetId === p.id || appState.confirmedTargetId === p.id) {
+        cell.classList.add('selected');
+      }
+      if (appState.isHost && phase === 'lobby' && appState.swapSourceIndex === idx) {
+        cell.classList.add('selected');
+      }
+
+      // 배지 조립
+      let badgesHtml = '';
+      if (p.shielded) badgesHtml += `<span class="badge badge-shield">🛡️ 보호</span>`;
+      if (!p.alive) badgesHtml += `<span class="badge">👻 탈락</span>`;
+
+      // 방장 관람 모드거나 게임 종료 시 실제 역할 공개
+      const revealAll = (appState.isHost && appState.hostMode === 'spectate') || phase === 'gameover';
+      // 동료 마피아끼리는 밤/낮 서로 마피아 표시
+      const me = players[appState.myId];
+      const isFellowMafia = me && me.role === 'mafia' && p.role === 'mafia' && p.id !== me.id;
+
+      if (revealAll || isFellowMafia) {
+        const rm = ROLE_META[p.role] || ROLE_META.citizen;
+        const cls = rm.team === 'mafia' ? 'badge-role' : 'badge-civ';
+        badgesHtml += `<span class="badge ${cls}">${rm.name}</span>`;
+      }
+
+      // 방장 진행 중 제출 완료 표시
+      if (appState.isHost && phase === 'night' && p.alive && actions[p.id]) {
+        badgesHtml += `<span class="badge badge-done">완료</span>`;
+      }
+      if (appState.isHost && phase === 'day_vote' && p.alive && votes[p.id]) {
+        badgesHtml += `<span class="badge badge-done">투표함</span>`;
+      }
+      if (phase === 'gameover' && guesses[p.id]) {
+        const guessedP = players[guesses[p.id]];
+        if (guessedP && guessedP.role === 'mafia') {
+          badgesHtml += `<span class="badge badge-shield">🏅 추리왕</span>`;
+        }
+      }
+
+      cell.innerHTML = `
+        <div class="desk-name">${escapeHtml(p.name)}</div>
+        <div class="desk-badges">${badgesHtml}</div>
+      `;
+      cell.onclick = () => onDeskClick(idx, p);
+      grid.appendChild(cell);
+    });
+  }
+
+  function onDeskClick(seatIndex, player) {
+    SoundEngine.playSfx('click');
+    const phase = roomData.phase;
+
+    // 1) 대기실에서 방장이 자리 맞바꾸기
+    if (appState.isHost && phase === 'lobby') {
+      if (appState.swapSourceIndex === null) {
+        appState.swapSourceIndex = seatIndex;
+        renderDeskGrid();
+      } else {
+        const seats = [...(roomData.seats || [])];
+        if (appState.swapSourceIndex !== seatIndex && seats[appState.swapSourceIndex] && seats[seatIndex]) {
+          const tmp = seats[appState.swapSourceIndex];
+          seats[appState.swapSourceIndex] = seats[seatIndex];
+          seats[seatIndex] = tmp;
+          saveRoomField('seats', seats);
+        }
+        appState.swapSourceIndex = null;
+        renderDeskGrid();
+      }
+      return;
+    }
+
+    if (!player) return;
+
+    // 낮 토론 시간에는 빠른 멘트 이름 연동을 위해 선택 표시만 허용
+    if (phase === 'day_talk') {
+      appState.selectedTargetId = player.id;
+      renderDeskGrid();
+      return;
+    }
+
+    const me = (roomData.players || {})[appState.myId];
+    if (!me) {
+      // 관람 방장의 경우 긴급 보호용 선택
+      if (appState.isHost) {
+        appState.selectedTargetId = player.id;
+        renderDeskGrid();
+      }
+      return;
+    }
+
+    // 2) 탈락자 관전 추리 미션
+    if (!me.alive && (phase === 'night' || phase === 'day_vote')) {
+      if (!player.alive) return alert('이미 탈락한 친구입니다.');
+      saveRoomField(`spectatorGuesses/${appState.myId}`, player.id);
+      document.getElementById('spectatorGuessStatus').textContent = `현재 예측: ${player.name}`;
+      SoundEngine.playSfx('confirm');
+      return;
+    }
+
+    // 3) 생존자 밤 지목 / 낮 투표 1차 선택
+    if ((phase === 'night' || phase === 'day_vote') && me.alive) {
+      if (appState.confirmedTargetId) return; // 확정 상태면 먼저 [다시 고르기] 눌러야 함
+      if (!player.alive) return alert('이미 탈락한 친구는 선택할 수 없습니다.');
+      if (phase === 'day_vote' && player.id === me.id) return alert('자기 자신에게는 투표할 수 없습니다.');
+
+      appState.selectedTargetId = player.id;
+      renderDeskGrid();
+      updateActionBarText();
+    }
+  }
+
+  /* =========================================================
+     7. 2단계 실수 방지 지목/투표 확정 & 비밀 역할 보안
+  ========================================================= */
+  function renderPlayerDockAndActions(me, isPlayer) {
+    const dock = document.getElementById('secretRoleDock');
+    const peekBar = document.getElementById('centerPeekBar');
+    const actionBar = document.getElementById('actionConfirmBar');
+    const specBar = document.getElementById('spectatorMissionBar');
+    const phase = roomData.phase;
+
+    if (!isPlayer || phase === 'lobby') {
+      dock.classList.add('hidden');
+      peekBar.classList.add('hidden');
+      actionBar.classList.add('hidden');
+      specBar.classList.add('hidden');
+      return;
+    }
+
+    dock.classList.remove('hidden');
+    peekBar.classList.remove('hidden');
+
+    const rm = ROLE_META[me.role] || ROLE_META.citizen;
+    document.getElementById('myRoleName').textContent = rm.name;
+
+    let extraInfo = rm.desc;
+    if (me.role === 'mafia') {
+      const fellows = Object.values(roomData.players || {})
+        .filter(p => p.role === 'mafia' && p.id !== me.id)
+        .map(p => p.name);
+      extraInfo += fellows.length ? `\n🤝 동료 마피아: ${fellows.join(', ')}` : '\n🤝 단독 마피아입니다.';
+    }
+    if (phase === 'night' && me.role === 'citizen') {
+      extraInfo = '밤에는 모든 친구와 똑같이 1명을 골라 [선택 확정]을 눌러 정체를 숨기세요!';
+    }
+    document.getElementById('myRoleDesc').innerText = extraInfo;
+
+    // 탈락자 관전 미션 바
+    specBar.classList.toggle('hidden', me.alive || phase === 'gameover');
+
+    // 생존자 밤/투표 액션 바
+    if (me.alive && (phase === 'night' || phase === 'day_vote')) {
+      actionBar.classList.remove('hidden');
+      document.getElementById('btnAbstainVote').classList.toggle('hidden', phase !== 'day_vote');
+      updateActionBarText();
+    } else {
+      actionBar.classList.add('hidden');
+    }
+  }
+
+  function updateActionBarText() {
+    const players = roomData.players || {};
+    const phase = roomData.phase;
+    const promptEl = document.getElementById('actionPromptText');
+    const btnConfirm = document.getElementById('btnConfirmAction');
+    const btnCancel = document.getElementById('btnCancelAction');
+
+    if (appState.confirmedTargetId) {
+      const name = appState.confirmedTargetId === 'ABSTAIN'
+        ? '기권'
+        : (players[appState.confirmedTargetId]?.name || '선택 완료');
+      promptEl.textContent = `✅ 확정 완료: [${name}]`;
+      btnConfirm.disabled = true;
+      btnCancel.classList.remove('hidden');
+    } else if (appState.selectedTargetId) {
+      const name = players[appState.selectedTargetId]?.name || '';
+      promptEl.textContent = `👉 1차 선택: [${name}] (확정 버튼을 눌러주세요)`;
+      btnConfirm.disabled = false;
+      btnCancel.classList.add('hidden');
+    } else {
+      promptEl.textContent = phase === 'night' ? '🌙 밤 지목 대상을 자리에서 터치하세요' : '⚖️ 투표할 대상을 자리에서 터치하세요';
+      btnConfirm.disabled = true;
+      btnCancel.classList.add('hidden');
+    }
+  }
+
+  function confirmPlayerAction() {
+    if (!appState.selectedTargetId) return;
+    const phase = roomData.phase;
+    appState.confirmedTargetId = appState.selectedTargetId;
+    SoundEngine.playSfx('confirm');
+
+    if (phase === 'night') {
+      saveRoomField(`actions/${appState.myId}`, appState.confirmedTargetId);
+    } else if (phase === 'day_vote') {
+      saveRoomField(`votes/${appState.myId}`, appState.confirmedTargetId);
+    }
+    updateActionBarText();
+  }
+
+  function castAbstainVote() {
+    appState.selectedTargetId = 'ABSTAIN';
+    confirmPlayerAction();
+  }
+
+  function cancelPlayerAction() {
+    const phase = roomData.phase;
+    appState.confirmedTargetId = null;
+    if (phase === 'night') {
+      saveRoomField(`actions/${appState.myId}`, null);
+    } else if (phase === 'day_vote') {
+      saveRoomField(`votes/${appState.myId}`, null);
+    }
+    updateActionBarText();
+  }
+
+  function toggleSecretMask() {
+    document.getElementById('secretRoleDock').classList.toggle('hidden-content');
+  }
+
+  function peekRoleTemporarily(ms = 4000) {
+    const dock = document.getElementById('secretRoleDock');
+    dock.classList.remove('hidden-content');
+    if (appState.secretHideTimer) clearTimeout(appState.secretHideTimer);
+    appState.secretHideTimer = setTimeout(() => {
+      dock.classList.add('hidden-content');
+    }, ms);
+  }
+
+  /* =========================================================
+     8. 채팅 & 빠른 멘트 (도배 방지 쿨타임 + 이름 연동)
+  ========================================================= */
+  function insertQuickPhrase(template) {
+    const players = roomData?.players || {};
+    const targetName = appState.selectedTargetId && players[appState.selectedTargetId]
+      ? players[appState.selectedTargetId].name
+      : 'OO';
+    const input = document.getElementById('chatInput');
+    input.value = template.replace('[OO]', targetName);
+    input.focus();
+  }
+
+  function renderChat() {
+    const box = document.getElementById('chatBox');
+    const chatObj = roomData.chat || {};
+    const msgs = Object.values(chatObj).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+
+    box.innerHTML = msgs.map(m => {
+      if (m.system) {
+        return `<div class="chat-msg system">${escapeHtml(m.text)}</div>`;
+      }
+      return `<div class="chat-msg"><strong>${escapeHtml(m.sender)}:</strong> ${escapeHtml(m.text)}</div>`;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+
+    // 입력 활성화 여부
+    const phase = roomData.phase;
+    const me = (roomData.players || {})[appState.myId];
+    const locked = roomData.settings?.chatLocked;
+    const canChat = appState.isHost || (me && me.alive && (phase === 'lobby' || phase === 'day_talk') && !locked);
+
+    document.getElementById('chatInput').disabled = !canChat;
+    document.getElementById('btnSendChat').disabled = !canChat;
+    document.getElementById('chatStatusBadge').textContent = locked
+      ? '🔒 방장이 채팅을 일시 잠금했습니다'
+      : (canChat ? '🟢 입력 가능 (5초 간격)' : '🔒 현재는 발언 시간이 아닙니다');
+  }
+
+  function sendChatMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const now = Date.now();
+    if (!appState.isHost) {
+      if (now - appState.lastChatTime < 5000) {
+        const remain = Math.ceil((5000 - (now - appState.lastChatTime)) / 1000);
+        return alert(`도배 방지를 위해 ${remain}초 뒤에 다시 보낼 수 있습니다.`);
+      }
+      if (text === appState.lastChatText) {
+        return alert('방금 보낸 내용과 똑같은 말은 연속으로 보낼 수 없습니다.');
+      }
+    }
+
+    appState.lastChatTime = now;
+    appState.lastChatText = text;
+    input.value = '';
+
+    const key = 'msg_' + now + '_' + Math.random().toString(36).slice(2, 5);
+    saveRoomField(`chat/${key}`, {
+      sender: appState.myName || '방장',
+      text,
+      system: false,
+      ts: now
+    });
+  }
+
+  function pushSystemChat(text) {
+    const key = 'sys_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+    saveRoomField(`chat/${key}`, {
+      sender: '안내',
+      text,
+      system: true,
+      ts: Date.now()
+    });
+  }
+
+  /* =========================================================
+     9. 5명 단위 역할 자동 배정 & 1 → 1:3 → 1:3:6 가중치 추첨
+  ========================================================= */
+  function recalcRoleCounts() {
+    const n = Object.keys(roomData?.players || {}).length;
+    const isExt = document.getElementById('roleSetSelect').value === 'extended';
+
+    document.getElementById('roleSetDesc').textContent = isExt
+      ? '확장 세트: 기본 4직업에 정치인(처형 1회 방어·2표)과 스파이(정체 엿보기)가 추가됩니다.'
+      : '기본 세트: 가장 깔끔하고 직관적인 4개 기본 직업으로 진행합니다.';
+
+    document.querySelectorAll('.ext-role-box').forEach(el => el.classList.toggle('hidden', !isExt));
+
+    // 5명 단위 인원 배분표
+    let mafia = 1, police = 1, doctor = 0;
+    if (n <= 5) { mafia = 1; police = 1; doctor = 0; }
+    else if (n <= 10) { mafia = 2; police = 1; doctor = 1; }
+    else if (n <= 15) { mafia = 3; police = 1; doctor = 1; }
+    else if (n <= 20) { mafia = 4; police = 2; doctor = 1; }
+    else if (n <= 25) { mafia = 5; police = 2; doctor = 2; }
+    else if (n <= 30) { mafia = 6; police = 2; doctor = 2; }
+    else if (n <= 35) { mafia = 7; police = 3; doctor = 2; }
+    else { mafia = 8; police = 3; doctor = 2; }
+
+    let pol = 0, spy = 0;
+    if (isExt && n >= 7) {
+      pol = 1;
+      if (n >= 10) {
+        spy = 1;
+        mafia = Math.max(1, mafia - 1); // 마피아 팀 밸런스 유지
+      }
+    }
+
+    document.getElementById('cntMafia').value = mafia;
+    document.getElementById('cntPolice').value = police;
+    document.getElementById('cntDoctor').value = doctor;
+    document.getElementById('cntPolitician').value = pol;
+    document.getElementById('cntSpy').value = spy;
+    updateCitizenCount();
+  }
+
+  function updateCitizenCount() {
+    const total = Object.keys(roomData?.players || {}).length;
+    const used =
+      Number(document.getElementById('cntMafia').value || 0) +
+      Number(document.getElementById('cntPolice').value || 0) +
+      Number(document.getElementById('cntDoctor').value || 0) +
+      Number(document.getElementById('cntPolitician').value || 0) +
+      Number(document.getElementById('cntSpy').value || 0);
+    document.getElementById('cntCitizen').value = Math.max(0, total - used);
+  }
+
+  // 가중치 비복원 추첨: 핵심 역할 경험 횟수(0회, 1회, 2회+)에 따라 6 : 3 : 1 비율 적용
+  function weightedSample(candidates, count) {
+    const pool = [...candidates];
+    const picked = [];
+    for (let i = 0; i < count && pool.length > 0; i++) {
+      const weights = pool.map(p => {
+        const c = p.specialCount || 0;
+        if (c === 0) return 6;
+        if (c === 1) return 3;
+        return 1;
+      });
+      const sum = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * sum;
+      let chosenIdx = 0;
+      for (let j = 0; j < pool.length; j++) {
+        r -= weights[j];
+        if (r <= 0) {
+          chosenIdx = j;
+          break;
+        }
+      }
+      picked.push(pool[chosenIdx]);
+      pool.splice(chosenIdx, 1);
+    }
+    return picked;
+  }
+
+  function startGame() {
+    const players = JSON.parse(JSON.stringify(roomData.players || {}));
+    const list = Object.values(players);
+    if (list.length < 4) {
+      return alert('최소 4명 이상 입장해야 게임을 시작할 수 있습니다!');
+    }
+
+    const cMafia = Number(document.getElementById('cntMafia').value || 1);
+    const cPolice = Number(document.getElementById('cntPolice').value || 0);
+    const cDoctor = Number(document.getElementById('cntDoctor').value || 0);
+    const cPol = Number(document.getElementById('cntPolitician').value || 0);
+    const cSpy = Number(document.getElementById('cntSpy').value || 0);
+
+    if (cMafia + cPolice + cDoctor + cPol + cSpy > list.length) {
+      return alert('특수 역할 합계가 전체 인원수보다 많습니다.');
+    }
+
+    // 초기화
+    const prevFirstElimId = roomData.lastFirstElimId || null;
+    list.forEach(p => {
+      p.alive = true;
+      p.role = 'citizen';
+      p.politicianUsed = false;
+      p.shielded = (prevFirstElimId && p.id === prevFirstElimId);
+    });
+
+    // 가중치 기반 핵심 역할 배정
+    let remaining = [...list];
+    const assignGroup = (roleKey, cnt) => {
+      const chosen = weightedSample(remaining, cnt);
+      const chosenIds = new Set(chosen.map(x => x.id));
+      chosen.forEach(x => {
+        players[x.id].role = roleKey;
+        players[x.id].specialCount = (players[x.id].specialCount || 0) + 1;
+      });
+      remaining = remaining.filter(x => !chosenIds.has(x.id));
+    };
+
+    assignGroup('mafia', cMafia);
+    assignGroup('police', cPolice);
+    assignGroup('doctor', cDoctor);
+    assignGroup('politician', cPol);
+    assignGroup('spy', cSpy);
+
+    const nightSec = Number(document.getElementById('nightSecInput').value || 35);
+    const nextGameNum = (roomData.gameNumber || 0) + 1;
+
+    const updates = {
+      phase: 'night',
+      dayCount: 1,
+      gameNumber: nextGameNum,
+      timerEnd: Date.now() + nightSec * 1000,
+      players,
+      actions: {},
+      votes: {},
+      spectatorGuesses: {},
+      firstElimRecorded: false,
+      lastNightAnnouncement: '',
+      settings: {
+        roleSet: document.getElementById('roleSetSelect').value,
+        nightSec,
+        daySec: Number(document.getElementById('daySecInput').value || 150),
+        voteSec: Number(document.getElementById('voteSecInput').value || 40),
+        day1Safe: document.getElementById('optDay1Safe').checked,
+        anonVote: document.getElementById('optAnonVote').checked,
+        chatLocked: false
+      }
+    };
+
+    Object.entries(updates).forEach(([k, v]) => saveRoomField(k, v));
+    pushSystemChat(`🎮 제${nextGameNum}판이 시작되었습니다! 1일차 밤입니다.`);
+    if (prevFirstElimId && players[prevFirstElimId]) {
+      pushSystemChat(`🛡️ 직전 판 1일차 탈락자 [${players[prevFirstElimId].name}]님에게 첫날 보호막이 부여되었습니다!`);
+    }
+  }
+
+  function startNextGameWeighted() {
+    startGame();
+  }
+
+  /* =========================================================
+     10. 라운드 판정 (밤 → 낮 토론 → 낮 투표 → 승패 판정)
+  ========================================================= */
+  function checkAutoAdvance() {
+    if (!roomData) return;
+    const phase = roomData.phase;
+    const now = Date.now();
+    const alivePlayers = Object.values(roomData.players || {}).filter(p => p.alive);
+
+    if (phase === 'night') {
+      const actions = roomData.actions || {};
+      const allDone = alivePlayers.length > 0 && alivePlayers.every(p => Boolean(actions[p.id]));
+      if (allDone || (roomData.timerEnd && now >= roomData.timerEnd)) {
+        resolveNightPhase();
+      }
+    } else if (phase === 'day_talk') {
+      if (roomData.timerEnd && now >= roomData.timerEnd) {
+        advanceFromDayTalk();
+      }
+    } else if (phase === 'day_vote') {
+      const votes = roomData.votes || {};
+      const allVoted = alivePlayers.length > 0 && alivePlayers.every(p => Boolean(votes[p.id]));
+      if (allVoted || (roomData.timerEnd && now >= roomData.timerEnd)) {
+        resolveDayVotePhase();
+      }
+    }
+  }
+
+  function hostForceNextPhase() {
+    const phase = roomData.phase;
+    if (phase === 'night') resolveNightPhase();
+    else if (phase === 'day_talk') advanceFromDayTalk();
+    else if (phase === 'day_vote') resolveDayVotePhase();
+  }
+
+  function resolveNightPhase() {
+    const players = JSON.parse(JSON.stringify(roomData.players || {}));
+    const actions = roomData.actions || {};
+    const alive = Object.values(players).filter(p => p.alive);
+
+    // 1) 마피아 지목 집계
+    const mafiaVotes = {};
+    alive.filter(p => p.role === 'mafia').forEach(m => {
+      const t = actions[m.id];
+      if (t && players[t]?.alive) mafiaVotes[t] = (mafiaVotes[t] || 0) + 1;
+    });
+    let attackTargetId = pickTopTarget(mafiaVotes);
+
+    // 2) 의사 치료 지목
+    const doctorTargets = new Set();
+    alive.filter(p => p.role === 'doctor').forEach(d => {
+      if (actions[d.id]) doctorTargets.add(actions[d.id]);
+    });
+
+    // 3) 경찰 조사 & 스파이 조사 개인 알림 (chat 대신 개인 결과는 시스템 메시지/역할란으로 안내)
+    alive.filter(p => p.role === 'police').forEach(pol => {
+      const tid = actions[pol.id];
+      if (tid && players[tid]) {
+        const isMafia = players[tid].role === 'mafia'; // 스파이는 시민으로 보임
+        alertIfMe(pol.id, `👮 [경찰 조사 결과] ${players[tid].name}님은 ${isMafia ? '🚨 마피아가 맞습니다!' : '✅ 마피아가 아닙니다.'}`);
+      }
+    });
+
+    // 4) 공격 판정
+    let announcement = '간밤에는 아무 일도 일어나지 않고 평화롭게 지나갔습니다.';
+    if (attackTargetId && players[attackTargetId]) {
+      const victim = players[attackTargetId];
+      if (victim.shielded) {
+        announcement = `🛡️ 마피아가 [${victim.name}]님을 노렸지만, 1일차 특별 보호막으로 무사히 살아났습니다!`;
+      } else if (doctorTargets.has(attackTargetId)) {
+        announcement = `🩺 간밤에 마피아의 습격이 있었지만, 의사의 극적인 치료로 [${victim.name}]님이 살아났습니다!`;
+      } else {
+        victim.alive = false;
+        announcement = `💥 간밤에 마피아의 공격으로 [${victim.name}]님이 탈락했습니다.`;
+        if (roomData.dayCount === 1 && !roomData.firstElimRecorded) {
+          saveRoomField('lastFirstElimId', victim.id);
+          saveRoomField('firstElimRecorded', true);
+        }
+      }
+    }
+
+    // 1일차 보호막은 1일차 종료 시 해제
+    Object.values(players).forEach(p => { if (roomData.dayCount === 1) p.shielded = false; });
+
+    if (checkAndHandleWin(players)) return;
+
+    const daySec = roomData.settings?.daySec || 150;
+    saveRoomField('players', players);
+    saveRoomField('actions', {});
+    saveRoomField('lastNightAnnouncement', announcement);
+    saveRoomField('phase', 'day_talk');
+    saveRoomField('timerEnd', Date.now() + daySec * 1000);
+    pushSystemChat(`🌅 ${roomData.dayCount}일차 아침: ${announcement}`);
+  }
+
+  function advanceFromDayTalk() {
+    // 첫날 낮 처형 유예 옵션 확인
+    if (roomData.dayCount === 1 && roomData.settings?.day1Safe) {
+      pushSystemChat('🕊️ 1일차 탐색 라운드 규칙에 따라 오늘은 처형 투표 없이 바로 밤으로 넘어갑니다.');
+      goToNextNight();
+      return;
+    }
+    const voteSec = roomData.settings?.voteSec || 40;
+    saveRoomField('votes', {});
+    saveRoomField('phase', 'day_vote');
+    saveRoomField('timerEnd', Date.now() + voteSec * 1000);
+    pushSystemChat('⚖️ 처형 투표가 시작되었습니다! 의심되는 친구를 선택해 주세요.');
+  }
+
+  function resolveDayVotePhase() {
+    const players = JSON.parse(JSON.stringify(roomData.players || {}));
+    const votes = roomData.votes || {};
+    const tally = {};
+    const voteLog = [];
+
+    Object.entries(votes).forEach(([voterId, targetId]) => {
+      const voter = players[voterId];
+      if (!voter || !voter.alive) return;
+      if (!targetId || targetId === 'ABSTAIN') {
+        voteLog.push(`${voter.name}→기권`);
+        return;
+      }
+      const weight = (voter.role === 'politician') ? 2 : 1;
+      tally[targetId] = (tally[targetId] || 0) + weight;
+      voteLog.push(`${voter.name}→${players[targetId]?.name || '?'}`);
+    });
+
+    if (!roomData.settings?.anonVote && voteLog.length) {
+      pushSystemChat(`🗳️ 투표 결과: ${voteLog.join(', ')}`);
+    }
+
+    // 최다 득표자 확인 (동률이면 처형 부결)
+    let maxVotes = 0;
+    let topIds = [];
+    Object.entries(tally).forEach(([tid, cnt]) => {
+      if (cnt > maxVotes) {
+        maxVotes = cnt;
+        topIds = [tid];
+      } else if (cnt === maxVotes) {
+        topIds.push(tid);
+      }
+    });
+
+    if (topIds.length === 1 && maxVotes > 0) {
+      const target = players[topIds[0]];
+      if (target.shielded) {
+        pushSystemChat(`🛡️ [${target.name}]님이 최다 득표했으나 보호 효과로 처형을 면했습니다!`);
+      } else if (target.role === 'politician' && !target.politicianUsed) {
+        target.politicianUsed = true;
+        pushSystemChat(`🎖️ [${target.name}]님은 [정치인]이었습니다! 고유 능력으로 1회 처형을 면제받습니다.`);
+      } else {
+        target.alive = false;
+        SoundEngine.playSfx('elim');
+        pushSystemChat(`⚖️ 투표 결과 [${target.name}]님이 처형되었습니다.`);
+        if (roomData.dayCount === 1 && !roomData.firstElimRecorded) {
+          saveRoomField('lastFirstElimId', target.id);
+          saveRoomField('firstElimRecorded', true);
+        }
+      }
+    } else {
+      pushSystemChat('⚖️ 동점이거나 기권이 많아 아무도 처형되지 않았습니다.');
+    }
+
+    saveRoomField('players', players);
+    if (checkAndHandleWin(players)) return;
+    goToNextNight();
+  }
+
+  function goToNextNight() {
+    const nightSec = roomData.settings?.nightSec || 35;
+    saveRoomField('dayCount', (roomData.dayCount || 1) + 1);
+    saveRoomField('actions', {});
+    saveRoomField('votes', {});
+    saveRoomField('phase', 'night');
+    saveRoomField('timerEnd', Date.now() + nightSec * 1000);
+  }
+
+  function checkAndHandleWin(players) {
+    const alive = Object.values(players).filter(p => p.alive);
+    const mafiaCount = alive.filter(p => p.role === 'mafia').length;
+    const citizenTeamCount = alive.filter(p => p.role !== 'mafia').length;
+
+    let winnerText = '';
+    if (mafiaCount === 0) {
+      winnerText = '🎉 시민 팀 승리! 교실의 모든 마피아를 찾아냈습니다!';
+    } else if (mafiaCount >= citizenTeamCount) {
+      winnerText = '🕶️ 마피아 팀 승리! 마피아가 교실을 장악했습니다!';
+    }
+
+    if (winnerText) {
+      saveRoomField('players', players);
+      saveRoomField('winnerText', winnerText);
+      saveRoomField('phase', 'gameover');
+      pushSystemChat(winnerText);
+      return true;
+    }
+    return false;
+  }
+
+  function renderGameOver() {
+    const card = document.getElementById('gameOverCard');
+    if (roomData.phase !== 'gameover') {
+      card.classList.add('hidden');
+      return;
+    }
+    card.classList.remove('hidden');
+    document.getElementById('winnerHeadline').textContent = roomData.winnerText || '🎉 게임 종료!';
+    document.getElementById('roundCountBadge').textContent = `누적 ${roomData.gameNumber || 1}판 완료`;
+
+    const players = roomData.players || {};
+    const guesses = roomData.spectatorGuesses || {};
+    const sharpDetectives = Object.entries(guesses)
+      .filter(([gid, tid]) => players[gid] && players[tid]?.role === 'mafia')
+      .map(([gid]) => players[gid].name);
+
+    document.getElementById('gameOverSummary').innerHTML = `
+      <p>위 자리 배치도에서 모든 친구들의 실제 역할이 공개되었습니다.</p>
+      <p class="mt-2">🏅 <strong>관전 추리왕 (탈락 후 마피아 적중):</strong> ${sharpDetectives.length ? sharpDetectives.join(', ') : '해당자 없음'}</p>
+    `;
+
+    document.getElementById('hostNextRoundBox').classList.toggle('hidden', !appState.isHost);
+  }
+
+  /* =========================================================
+     11. 방장 편의 기능 (자리 편집 · PDF 업로드 · 타이머 · 긴급 보호)
+  ========================================================= */
+  function arrangeAlphabetical() {
+    const players = Object.values(roomData.players || {}).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    const seats = players.map(p => ({ type: 'player', playerId: p.id }));
+    saveRoomField('seats', seats);
+  }
+
+  function changeGridCols(delta) {
+    const next = Math.min(8, Math.max(3, (roomData.gridCols || 5) + delta));
+    saveRoomField('gridCols', next);
+  }
+
+  function addEmptyDesk() {
+    const seats = [...(roomData.seats || [])];
+    seats.push({ type: 'empty' });
+    saveRoomField('seats', seats);
+  }
+
+  function saveSeatLayoutLocal() {
+    const players = roomData.players || {};
+    const layout = (roomData.seats || []).map(s => ({
+      type: s.type,
+      name: s.type === 'player' ? (players[s.playerId]?.name || '') : ''
+    }));
+    localStorage.setItem('mafia_saved_seats', JSON.stringify({
+      gridCols: roomData.gridCols || 5,
+      layout
+    }));
+    alert('현재 자리 배치가 브라우저에 저장되었습니다!');
+  }
+
+  function loadSeatLayoutLocal() {
+    const raw = localStorage.getItem('mafia_saved_seats');
+    if (!raw) return alert('저장된 자리 배치가 없습니다.');
+    const saved = JSON.parse(raw);
+    const players = Object.values(roomData.players || {});
+    const nameToId = {};
+    players.forEach(p => { nameToId[p.name] = p.id; });
+
+    const used = new Set();
+    const newSeats = saved.layout.map(item => {
+      if (item.type === 'player' && nameToId[item.name]) {
+        used.add(nameToId[item.name]);
+        return { type: 'player', playerId: nameToId[item.name] };
+      }
+      return { type: 'empty' };
+    });
+    players.forEach(p => {
+      if (!used.has(p.id)) newSeats.push({ type: 'player', playerId: p.id });
+    });
+
+    saveRoomField('gridCols', saved.gridCols || 5);
+    saveRoomField('seats', newSeats);
+  }
+
+  async function handleSeatFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      let text = '';
+      if (file.name.toLowerCase().endsWith('.pdf') && window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          text += ' ' + content.items.map(it => it.str).join(' ');
+        }
+      } else {
+        text = await file.text();
+      }
+
+      // 한글 이름(2~4자) 토큰 추출 후 현재 접속 학생과 매칭
+      const tokens = text.match(/[가-힣]{2,4}/g) || [];
+      const players = Object.values(roomData.players || {});
+      const nameToId = {};
+      players.forEach(p => { nameToId[p.name] = p.id; });
+
+      const matchedSeats = [];
+      const used = new Set();
+      tokens.forEach(tok => {
+        if (nameToId[tok] && !used.has(nameToId[tok])) {
+          used.add(nameToId[tok]);
+          matchedSeats.push({ type: 'player', playerId: nameToId[tok] });
+        }
+      });
+      players.forEach(p => {
+        if (!used.has(p.id)) matchedSeats.push({ type: 'player', playerId: p.id });
+      });
+
+      saveRoomField('seats', matchedSeats);
+      alert(`자리표에서 ${used.size}명의 이름을 인식해 반영했습니다!`);
+    } catch (e) {
+      alert('파일 처리 중 오류가 발생했습니다: ' + e.message);
+    }
+  }
+
+  function hostToggleShieldSelected() {
+    if (!appState.selectedTargetId) return alert('먼저 자리 배치도에서 학생을 클릭해 선택해 주세요.');
+    const p = roomData.players?.[appState.selectedTargetId];
+    if (!p) return;
+    const next = !p.shielded;
+    saveRoomField(`players/${p.id}/shielded`, next);
+    alert(`[${p.name}]님의 이번 라운드 보호막이 ${next ? '켜졌습니다 🛡️' : '해제되었습니다'}.`);
+  }
+
+  function hostToggleChatLock() {
+    const next = !(roomData.settings?.chatLocked);
+    saveRoomField('settings/chatLocked', next);
+    document.getElementById('btnHostChatLock').textContent = next ? '🔓 채팅 잠금해제' : '🔒 채팅 일시잠금';
+  }
+
+  function hostEndGameManual() {
+    if (!confirm('현재 판을 즉시 종료하고 전체 역할을 공개할까요?')) return;
+    saveRoomField('winnerText', '📢 방장 선생님이 게임을 종료했습니다.');
+    saveRoomField('phase', 'gameover');
+  }
+
+  function adjustTimer(sec) {
+    if (!roomData.timerEnd) return;
+    saveRoomField('timerEnd', roomData.timerEnd + sec * 1000);
+  }
+
+  function updateTimerDisplay() {
+    if (appState.localTimerInterval) clearInterval(appState.localTimerInterval);
+    const tick = () => {
+      const el = document.getElementById('timerDisplay');
+      if (!roomData || !roomData.timerEnd || roomData.phase === 'lobby' || roomData.phase === 'gameover') {
+        el.textContent = '--:--';
+        return;
+      }
+      const diff = Math.max(0, Math.ceil((roomData.timerEnd - Date.now()) / 1000));
+      const m = String(Math.floor(diff / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      el.textContent = `${m}:${s}`;
+      if (diff === 0 && appState.isHost && !isDemo) {
+        checkAutoAdvance();
+      }
+    };
+    tick();
+    appState.localTimerInterval = setInterval(tick, 500);
+  }
+
+  /* =========================================================
+     12. 데모 모드 & 유틸리티
+  ========================================================= */
+  function openDemoMode() {
+    isDemo = true;
+    appState.isHost = true;
+    appState.hostMode = 'play';
+    appState.roomId = document.getElementById('roomCodeInput').value || '딸기-24';
+    appState.myId = 'demo_1';
+    appState.myName = '김민준(나)';
+
+    const sampleNames = [
+      '김민준(나)','이서윤','박도윤','최지우','정하준',
+      '강서연','조시우','윤지호','장하은','임주원',
+      '한지민','오예준','서수아','신유준','권지아'
+    ];
+    const players = {};
+    const seats = [];
+    sampleNames.forEach((nm, i) => {
+      const id = 'demo_' + (i + 1);
+      players[id] = { id, name: nm, alive: true, role: 'citizen', specialCount: 0, shielded: false };
+      seats.push({ type: 'player', playerId: id });
+    });
+
+    roomData = {
+      roomId: appState.roomId,
+      phase: 'lobby',
+      dayCount: 0,
+      gameNumber: 0,
+      gridCols: 5,
+      seats,
+      players,
+      settings: { roleSet: 'basic', nightSec: 35, daySec: 150, voteSec: 40, day1Safe: true, anonVote: false, chatLocked: false },
+      chat: {
+        c1: { sender: '안내', text: '🧪 데모 미리보기 모드입니다. 15명의 가상 학생이 배치되어 있습니다.', system: true, ts: Date.now() }
+      }
+    };
+
+    document.getElementById('shareUrlInput').value = '데모 모드에서는 초대 링크가 비활성화됩니다.';
+    enterGameScreen();
+    renderAll();
+  }
+
+  function saveRoomField(path, val) {
+    if (isDemo) {
+      const parts = path.split('/');
+      let cur = roomData;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!cur[parts[i]]) cur[parts[i]] = {};
+        cur = cur[parts[i]];
+      }
+      if (val === null) delete cur[parts[parts.length - 1]];
+      else cur[parts[parts.length - 1]] = val;
+      renderAll();
+      return;
+    }
+    if (roomRef) {
+      roomRef.child(path).set(val);
+    }
+  }
+
+  function pickTopTarget(countMap) {
+    let max = 0;
+    let tops = [];
+    Object.entries(countMap).forEach(([id, c]) => {
+      if (c > max) { max = c; tops = [id]; }
+      else if (c === max) { tops.push(id); }
+    });
+    if (!tops.length) return null;
+    return tops[Math.floor(Math.random() * tops.length)];
+  }
+
+  function alertIfMe(targetPlayerId, msg) {
+    if (appState.myId === targetPlayerId) {
+      setTimeout(() => alert(msg), 400);
+    }
+  }
+
+  function copyShareUrl() {
+    const input = document.getElementById('shareUrlInput');
+    input.select();
+    navigator.clipboard?.writeText(input.value);
+    alert('초대 링크가 복사되었습니다! 학급 채팅방이나 알림장에 붙여넣어 공유하세요.');
+  }
+
+  function toggleQrBox() {
+    const box = document.getElementById('qrBox');
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      box.innerHTML = '';
+      new QRCode(box, {
+        text: document.getElementById('shareUrlInput').value,
+        width: 160,
+        height: 160
+      });
+    }
+  }
+
+  function toggleRuleDrawer() {
+    document.getElementById('ruleDrawer').classList.toggle('open');
+  }
+
+  function showEventModal(emoji, title, text) {
+    document.getElementById('modalEmoji').textContent = emoji;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalText').textContent = text;
+    document.getElementById('eventModal').classList.add('open');
+  }
+
+  function closeEventModal() {
+    document.getElementById('eventModal').classList.remove('open');
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>

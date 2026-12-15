@@ -127,29 +127,13 @@
     .btn-sm { padding: 5px 9px; font-size: 0.8rem; }
     .btn-mini { padding: 2px 8px; font-size: 0.8rem; border-radius: 6px; }
 
-    .btn-next-phase {
-      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
-      color: #ffffff;
-      border: 2px solid #ffffff;
-      padding: 8px 15px;
-      font-size: 0.96rem;
-      font-weight: 900;
-      border-radius: 10px;
-      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
-      letter-spacing: 0.2px;
-    }
-
-    .btn-next-phase:hover:not(:disabled) {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.45);
-    }
-
     .container {
       max-width: 1320px;
       margin: 16px auto;
       padding: 0 14px;
     }
 
+    /* 방장 상단 탭 바 */
     .host-tab-bar {
       display: flex;
       gap: 8px;
@@ -185,8 +169,7 @@
     .room-manage-meta {
       font-size: 0.84rem;
       color: var(--text-sub);
-      margin-top: 4px;
-      line-height: 1.45;
+      margin-top: 3px;
     }
 
     .game-layout {
@@ -230,6 +213,7 @@
 
     .guide-step-title { font-weight: 900; margin-bottom: 4px; font-size: 0.95rem; }
 
+    /* 안내판 밤/낮 색상 구분 (밤: 검정 글씨 / 낮: 빨강 글씨) */
     .guide-night-text {
       color: #111827;
       font-weight: 800;
@@ -762,34 +746,27 @@
 
   <div class="container">
 
-    <!-- 방장 전용 탭 바 -->
+    <!-- 방장 전용 탭 바 (방 화면 진입 시 표시) -->
     <div id="hostTabBar" class="host-tab-bar hidden">
       <button type="button" id="tabBtnGame" class="tab-btn active" onclick="switchHostTab('game')">🎮 게임 진행</button>
       <button type="button" id="tabBtnRooms" class="tab-btn" onclick="switchHostTab('rooms')">🗂️ 방 확인 (단발 조회)</button>
     </div>
 
-    <!-- 방장 전용: 만들어진 모든 방 조회 & 삭제 탭 -->
+    <!-- 방장 전용: 만들어진 방 확인 & 삭제 탭 -->
     <section id="hostRoomsTabView" class="card hidden">
       <div class="card-title">
-        <span>🗂️ 만들어진 모든 방 조회 & 삭제</span>
+        <span>🗂️ 만들어진 방 확인 (묵은 방 관리)</span>
         <div class="row" style="gap:6px;">
-          <select id="roomSortSelect" onchange="renderRoomsManageList()">
-            <option value="created_desc" selected>🕒 최신 만든 순</option>
-            <option value="created_asc">🕰️ 오래된 만든 순</option>
-            <option value="activity_desc">⚡ 최근 활동 순</option>
-          </select>
           <select id="staleHoursSelect" onchange="renderRoomsManageList()">
-            <option value="1">1시간 이상 경과</option>
             <option value="24">24시간 이상 경과</option>
             <option value="48" selected>48시간 이상 경과</option>
             <option value="168">7일 이상 경과</option>
           </select>
-          <button type="button" class="btn-sm btn-primary" onclick="fetchRoomsOnce()">🔄 전체 방 단발 조회</button>
-          <button type="button" class="btn-sm btn-warning" onclick="deleteStaleRoomsBatch()">🧹 기준 경과 방 일괄 삭제</button>
-          <button type="button" class="btn-sm btn-danger" onclick="deleteAllRoomsExceptCurrent()">🗑️ 다른 방 전체 삭제</button>
+          <button type="button" class="btn-sm btn-primary" onclick="fetchRoomsOnce()">🔄 단발 새로고침</button>
+          <button type="button" class="btn-sm btn-danger" onclick="deleteStaleRoomsBatch()">🧹 기준 경과 방 일괄 삭제</button>
         </div>
       </div>
-      <div id="roomsFetchStatus" class="text-sm">탭을 열거나 [전체 방 단발 조회]를 누르면 생성된 모든 방과 만든 시각을 불러옵니다. (실시간 구독 없음)</div>
+      <div id="roomsFetchStatus" class="text-sm">탭을 열거나 [단발 새로고침]을 누르면 현재 방 목록을 한 번만 불러옵니다. (실시간 구독 없음)</div>
       <div id="roomsManageList" class="room-manage-list"></div>
     </section>
 
@@ -830,7 +807,7 @@
             <div class="guide-step-title">🧭 큰 흐름 안내</div>
             <div>• <span class="guide-day-text">☀️ 낮:</span> 의견 나누고 <span class="guide-important">마피아 찾아 아웃시킴</span>(투표)</div>
             <div>• <span class="guide-night-text">🌙 밤:</span> <span class="guide-important">마피아가 시민(의사·경찰 등) 찾아 아웃시킴</span></div>
-            <div>• <b>조기 종료 비율 판정:</b> 방장이 타이머 조기 종료를 누르면 <span class="guide-important">마피아 검거 비율에 맞춰 승패가 판정</span>됩니다!</div>
+            <div>• <b>타이머 종료 판정:</b> 설정된 시간이 끝나면(초기·중간 변경 모두 반영) <span class="guide-important">마피아 검거 비율에 맞춰 승패가 자동 결정</span>됩니다!</div>
           </div>
 
           <div id="stepDay1" class="guide-step">
@@ -857,10 +834,10 @@
 
           <div class="guide-step-title mt-3">🏆 승리 조건</div>
           <div class="win-box">
-            <b>🧑 시민 팀 승리:</b> 살아남은 <span class="guide-important">마피아가 0명</span>이 되면 승리!
+            <b>🧑 시민 팀 승리:</b> 살아남은 <span class="guide-important">마피아가 0명</span>이 되거나, 타이머가 끝날 때 <span class="guide-important">검거 비율이 목표 이상</span>이면 승리!
           </div>
           <div class="win-box mafia-win">
-            <b>🕶️ 마피아 팀 승리:</b> 살아남은 마피아 수가 <span class="guide-important">시민(비마피아) 수 이상</span>이 되면 승리!
+            <b>🕶️ 마피아 팀 승리:</b> 살아남은 마피아 수가 <span class="guide-important">시민(비마피아) 수 이상</span>이 되거나, 타이머 종료 시 <span class="guide-important">검거 비율이 목표에 못 미치면</span> 승리!
           </div>
         </div>
       </aside>
@@ -880,7 +857,7 @@
           <div id="heroKicker" class="activity-hero-kicker">📢 현재 진행 활동</div>
           <div id="heroMainTitle" class="activity-hero-main">대기실에서 친구들을 기다리는 중이에요</div>
           <div id="heroTodoText" class="activity-hero-todo">👉 방장이 [시작]을 누르면 역할이 배정됩니다.</div>
-          <div id="heroWinRuleText" class="activity-hero-rule">⏱️ 타이머가 끝나면 다음 단계로 자동 진행되며, 조기 종료 시 목표 검거 비율로 승패가 판정됩니다.</div>
+          <div id="heroWinRuleText" class="activity-hero-rule">⏱️ 타이머 종료 시 목표 검거 비율(100%)에 맞춰 승패가 자동 정해집니다.</div>
         </section>
 
         <div id="voteBlinkBanner" class="vote-blink-banner hidden">
@@ -895,7 +872,6 @@
           <div class="row">
             <div id="timerDisplay" class="timer-box">--:--</div>
             <div id="hostPhaseBtns" class="row hidden">
-              <button type="button" class="btn-next-phase" onclick="nextPhase()">⏭️ 다음 단계</button>
               <label class="text-sm" style="display:inline-flex; align-items:center; gap:4px; font-weight:800;">
                 목표비율:
                 <select id="liveWinCatchRatioSelect" onchange="updateWinCatchRatio(this.value)" style="padding:4px 8px; font-size:0.8rem;">
@@ -909,6 +885,7 @@
               <button type="button" class="btn-sm" onclick="addTime(30)">+30초</button>
               <button type="button" class="btn-sm" onclick="addTime(-30)">-30초</button>
               <button type="button" class="btn-danger btn-sm" onclick="earlyFinishTimer()">⏹️ 타이머 조기 종료</button>
+              <button type="button" class="btn-warning btn-sm" onclick="nextPhase()">다음 단계 ⏭️</button>
             </div>
           </div>
         </div>
@@ -943,7 +920,7 @@
 
           <div class="role-panel-box">
             <div class="card-title" style="margin-bottom:4px;">
-              <span>👥 실시간 배정 인원 & 조기 종료 비율 승패 설정</span>
+              <span>👥 실시간 배정 인원 & 타이머 종료 비율 승패 설정</span>
               <span id="liveCountLabel" class="text-success">총 0명</span>
             </div>
 
@@ -957,7 +934,7 @@
                 추가 역할: 🕵️ 스파이
               </label>
               <label>
-                🎯 조기 종료 시 목표 검거 비율:
+                🎯 타이머 종료 시 목표 검거 비율:
                 <select id="winCatchRatioSelect" onchange="updateWinCatchRatio(this.value)">
                   <option value="1">100% (전원 검거)</option>
                   <option value="0.67">67% 이상 검거</option>
@@ -1095,10 +1072,10 @@
             </div>
 
             <div class="speech-side-guide">
-              <div><b>📌 발언 & 단계 진행 안내</b></div>
+              <div><b>📌 발언 & 타이머 종료 승패 안내</b></div>
               <div class="mt-2">• <b>발언자만 채팅 입력 가능</b>(발언권 없이 쓰면 경고 안내)</div>
               <div>• 단계마다 <b>최대 2번</b>까지 줄서기 가능 · <b>발언 마침</b> 시 다음 사람 이동</div>
-              <div>• 타이머가 끝나면 <b>다음 단계로 자동 이동</b>하며, 방장이 <b>조기 종료</b>를 누르면 검거 비율로 승패가 판정됩니다!</div>
+              <div>• 타이머가 종료될 때(초기·중간 변경 모두 반영) <b>마피아 검거 비율에 따라 승패가 자동 결정</b>됩니다!</div>
             </div>
           </div>
 
@@ -1334,6 +1311,7 @@
     lastActionSentAt: 0
   };
 
+  /* 방장 탭 전환 & 단발 조회(once) */
   function switchHostTab(tab) {
     if (!meState.isHost) return;
     const isGame = tab === 'game';
@@ -1342,12 +1320,6 @@
     document.getElementById('hostRoomsTabView').classList.toggle('hidden', isGame);
     document.getElementById('viewGame').classList.toggle('hidden', !isGame);
     if (!isGame) fetchRoomsOnce();
-  }
-
-  function getRoomCreatedAtMs(rObj) {
-    const c = Number(rObj?.createdAt || 0);
-    if (c > 0) return c;
-    return getRoomLastActivityMs(rObj);
   }
 
   function getRoomLastActivityMs(rObj) {
@@ -1367,16 +1339,9 @@
     return latest;
   }
 
-  function formatExactDateTime(ms) {
-    if (!ms || Number(ms) <= 0) return '시각 기록 없음';
-    const d = new Date(Number(ms));
-    const pad = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  }
-
-  function formatElapsedText(ms) {
-    if (!ms || Number(ms) <= 0) return '기록 없음';
-    const diffHours = Math.max(0, (Date.now() - Number(ms)) / (1000 * 60 * 60));
+  function formatElapsedHours(lastMs) {
+    if (!lastMs) return '기록 없음';
+    const diffHours = Math.max(0, (Date.now() - lastMs) / (1000 * 60 * 60));
     if (diffHours < 1) return `${Math.max(1, Math.round(diffHours * 60))}분 전`;
     if (diffHours < 48) return `${diffHours.toFixed(1)}시간 전`;
     return `${Math.floor(diffHours / 24)}일 (${diffHours.toFixed(0)}시간) 전`;
@@ -1385,11 +1350,11 @@
   async function fetchRoomsOnce() {
     if (!db) return;
     const statusEl = document.getElementById('roomsFetchStatus');
-    statusEl.textContent = '⏳ rooms 전체 목록을 한 번 조회하는 중...';
+    statusEl.textContent = '⏳ rooms 목록을 한 번 조회하는 중...';
     try {
       const snap = await db.ref('rooms').once('value');
       cachedRoomsSnapshot = snap.exists() ? snap.val() : {};
-      statusEl.textContent = `✅ 전체 조회 완료 (${new Date().toLocaleTimeString('ko-KR')}) · 총 ${Object.keys(cachedRoomsSnapshot).length}개 방`;
+      statusEl.textContent = `✅ 단발 조회 완료 (${new Date().toLocaleTimeString('ko-KR')}) · 총 ${Object.keys(cachedRoomsSnapshot).length}개 방`;
       renderRoomsManageList();
     } catch (e) {
       statusEl.textContent = `❌ 조회 실패: ${e.message || e}`;
@@ -1398,7 +1363,6 @@
 
   function renderRoomsManageList() {
     const listEl = document.getElementById('roomsManageList');
-    const sortMode = document.getElementById('roomSortSelect')?.value || 'created_desc';
     const thresholdHours = Number(document.getElementById('staleHoursSelect')?.value || 48);
     const cutoffMs = thresholdHours * 60 * 60 * 1000;
     const entries = Object.entries(cachedRoomsSnapshot || {});
@@ -1408,23 +1372,14 @@
       return;
     }
 
-    entries.sort((a, b) => {
-      const cA = getRoomCreatedAtMs(a[1]);
-      const cB = getRoomCreatedAtMs(b[1]);
-      const actA = getRoomLastActivityMs(a[1]);
-      const actB = getRoomLastActivityMs(b[1]);
-      if (sortMode === 'created_asc') return cA - cB;
-      if (sortMode === 'activity_desc') return actB - actA;
-      return cB - cA;
-    });
+    entries.sort((a, b) => getRoomLastActivityMs(a[1]) - getRoomLastActivityMs(b[1]));
 
     listEl.innerHTML = entries.map(([roomKey, rObj]) => {
       const decodedName = decodeURIComponent(rObj?.roomId || roomKey);
       const playerCnt = Object.keys(rObj?.players || {}).length;
       const phase = rObj?.phase || 'lobby';
-      const createdMs = getRoomCreatedAtMs(rObj);
-      const lastActMs = getRoomLastActivityMs(rObj);
-      const isStale = lastActMs === 0 || (Date.now() - lastActMs) >= cutoffMs;
+      const lastMs = getRoomLastActivityMs(rObj);
+      const isStale = lastMs === 0 || (Date.now() - lastMs) >= cutoffMs;
       const isCurrentRoom = meState.roomId === decodedName;
 
       return `
@@ -1434,41 +1389,26 @@
             ${isCurrentRoom ? `<span class="badge badge-speak">현재 내 방</span>` : ''}
             ${isStale ? `<span class="badge badge-role">묵은 방(${thresholdHours}h+)</span>` : `<span class="badge badge-civ">최근 활동</span>`}
             <div class="room-manage-meta">
-              만든 시각: <b>${formatExactDateTime(createdMs)}</b> (${formatElapsedText(createdMs)})<br/>
-              마지막 활동: <b>${formatElapsedText(lastActMs)}</b> · 단계: <b>${esc(phase)}</b> · 인원: <b>${playerCnt}명</b>
+              단계: <b>${esc(phase)}</b> · 인원: <b>${playerCnt}명</b> · 마지막 활동: <b>${formatElapsedHours(lastMs)}</b>
             </div>
           </div>
           <div class="row" style="gap:6px;">
-            <button type="button" class="btn-sm btn-danger del-room-btn"
-              data-raw-key="${esc(roomKey)}"
-              data-room-label="${esc(decodedName)}"
-              data-player-cnt="${playerCnt}"
-              data-is-current="${isCurrentRoom ? '1' : '0'}">🗑️ 방 삭제</button>
+            <button type="button" class="btn-sm btn-danger" onclick="deleteRoomByKey('${encodeURIComponent(roomKey)}', '${esc(decodedName)}', ${playerCnt}, ${isCurrentRoom})">🗑️ 삭제</button>
           </div>
         </div>
       `;
     }).join('');
-
-    listEl.querySelectorAll('.del-room-btn').forEach(btn => {
-      btn.onclick = () => {
-        deleteRoomByRawKey(
-          btn.dataset.rawKey,
-          btn.dataset.roomLabel,
-          Number(btn.dataset.playerCnt || 0),
-          btn.dataset.isCurrent === '1'
-        );
-      };
-    });
   }
 
-  async function deleteRoomByRawKey(rawKey, roomLabel, playerCnt, isCurrentRoom, skipConfirm = false) {
-    if (!db || !rawKey) return;
+  async function deleteRoomByKey(encodedKey, roomLabel, playerCnt, isCurrentRoom, skipConfirm = false) {
+    if (!db) return;
     if (!skipConfirm) {
       const warnCurrent = isCurrentRoom ? '\n⚠️ 현재 방장이 접속 중인 방입니다!' : '';
       if (!confirm(`[${roomLabel}] 방(참여 ${playerCnt}명) 데이터를 영구 삭제할까요?${warnCurrent}`)) return;
     }
-    await db.ref('rooms/' + rawKey).remove();
-    delete cachedRoomsSnapshot[rawKey];
+    await db.ref('rooms/' + encodedKey).remove();
+    delete cachedRoomsSnapshot[decodeURIComponent(encodedKey)];
+    delete cachedRoomsSnapshot[encodedKey];
     renderRoomsManageList();
     if (isCurrentRoom) {
       alert('현재 접속 중이던 방이 삭제되어 첫 화면으로 돌아갑니다.');
@@ -1491,29 +1431,11 @@
     if (!confirm(`${thresholdHours}시간 이상 경과한 묵은 방 ${targets.length}개를 일괄 삭제할까요?`)) return;
 
     for (const [roomKey] of targets) {
-      await db.ref('rooms/' + roomKey).remove();
+      await db.ref('rooms/' + encodeURIComponent(roomKey)).remove();
       delete cachedRoomsSnapshot[roomKey];
     }
     renderRoomsManageList();
     alert(`${targets.length}개 방을 정리했습니다.`);
-  }
-
-  async function deleteAllRoomsExceptCurrent() {
-    if (!db) return;
-    const targets = Object.entries(cachedRoomsSnapshot || {}).filter(([roomKey, rObj]) => {
-      const decodedName = decodeURIComponent(rObj?.roomId || roomKey);
-      return decodedName !== meState.roomId;
-    });
-
-    if (!targets.length) return alert('삭제할 다른 방이 없습니다.');
-    if (!confirm(`현재 방을 제외한 모든 방 ${targets.length}개를 삭제해 데이터를 확보할까요?`)) return;
-
-    for (const [roomKey] of targets) {
-      await db.ref('rooms/' + roomKey).remove();
-      delete cachedRoomsSnapshot[roomKey];
-    }
-    renderRoomsManageList();
-    alert(`${targets.length}개 방을 삭제했습니다.`);
   }
 
   function initAllFiveDropdowns() {
@@ -1740,9 +1662,6 @@
     const existing = Object.values(players).find(p => p.name === name);
 
     if (existing) {
-      if (!reuseId && existing.id !== meState.myId) {
-        alert(`이미 [${name}] 이름이 방에 있어 기존 자리로 연결됩니다. (다른 학생과 이름이 같다면 뒤에 1, 2 등을 붙여 주세요!)`);
-      }
       meState.myId = existing.id;
       await roomRef.child(`players/${existing.id}/online`).set(true);
     } else {
@@ -1962,7 +1881,7 @@
     if (!meState.isHost || !roomRef) return;
     const val = Number(rawVal ?? document.getElementById('liveWinCatchRatioSelect')?.value ?? document.getElementById('winCatchRatioSelect')?.value ?? 1);
     roomRef.child('winCatchRatio').set(val);
-    pushSysOnce(`ratio_change_${roomData?.gameNumber || 0}_${roomData?.dayCount || 0}_${val}`, `🎯 조기 종료 시 목표 마피아 검거 비율이 [${Math.round(val * 100)}%]로 설정되었습니다.`);
+    pushSysOnce(`ratio_change_${roomData?.gameNumber || 0}_${roomData?.dayCount || 0}_${val}`, `🎯 타이머 종료 시 목표 마피아 검거 비율이 [${Math.round(val * 100)}%]로 설정되었습니다.`);
   }
 
   function refreshRoleChips(totalCount) {
@@ -2018,8 +1937,8 @@
     const pctGoal = Math.round(stats.targetRatio * 100);
     const pctNow = Math.round(stats.rate * 100);
     ruleText.textContent = phase === 'lobby'
-      ? `⏱️ 타이머가 끝나면 다음 단계로 진행되며, 조기 종료 시 목표 검거 비율(${pctGoal}%)로 승패가 정해집니다.`
-      : `⏱️ 마피아 검거 현황: ${stats.caughtMafia}/${stats.totalMafia}명 (${pctNow}%) · 조기 종료 목표 ${pctGoal}% (${stats.metTarget ? '✅ 현재 목표 충족' : '❌ 목표 미달'})`;
+      ? `⏱️ 타이머 종료 비율 규칙: 설정된 타이머가 끝나면 마피아 검거 비율(목표 ${pctGoal}%)에 맞춰 승패가 자동 결정됩니다.`
+      : `⏱️ 마피아 검거 현황: ${stats.caughtMafia}/${stats.totalMafia}명 (${pctNow}%) · 목표 ${pctGoal}% (${stats.metTarget ? '✅ 현재 목표 비율 충족 — 타이머 종료 시 시민 승리' : '❌ 목표 비율 미달'})`;
 
     const alreadyVoted = Boolean(roomData.votes?.[meState.myId]);
     const showVoteBlink = phase === 'day_vote' && me && me.alive && !alreadyVoted;
@@ -2089,8 +2008,6 @@
     const list = Object.values(players);
 
     document.body.classList.toggle('night-theme', phase === 'night');
-    const lockBtn = document.getElementById('btnChatLock');
-    if (lockBtn) lockBtn.textContent = roomData.chatLocked ? '🔓 채팅 해제' : '🔒 채팅 잠금';
 
     const phaseKey = `${roomData.gameNumber}_${roomData.dayCount}_${phase}`;
     if (lastPhaseKey !== phaseKey) {
@@ -2664,7 +2581,7 @@
     });
   }
 
-  async function startGame() {
+  function startGame() {
     if (isTransitioning) return;
     isTransitioning = true;
     personalInvestigationLog = [];
@@ -2673,77 +2590,71 @@
     lastRandomNightTag = '';
     sentNoticeKeys.clear();
 
-    try {
-      const latestSnap = await roomRef.child('players').once('value');
-      const players = latestSnap.exists() ? JSON.parse(JSON.stringify(latestSnap.val())) : JSON.parse(JSON.stringify(roomData.players || {}));
-      const list = Object.values(players);
-      if (list.length < 4) { isTransitioning = false; return alert('최소 4명 이상 입장해야 시작할 수 있습니다!'); }
+    const players = JSON.parse(JSON.stringify(roomData.players || {}));
+    const list = Object.values(players);
+    if (list.length < 4) { isTransitioning = false; return alert('최소 4명 이상 입장해야 시작할 수 있습니다!'); }
 
-      const specialSum = roleCounts.mafia + roleCounts.police + roleCounts.doctor + roleCounts.politician + roleCounts.spy;
-      if (specialSum > list.length) { isTransitioning = false; return alert('배정된 역할 수가 참여 인원보다 많습니다.'); }
+    const specialSum = roleCounts.mafia + roleCounts.police + roleCounts.doctor + roleCounts.politician + roleCounts.spy;
+    if (specialSum > list.length) { isTransitioning = false; return alert('배정된 역할 수가 참여 인원보다 많습니다.'); }
 
-      const seatOrder = buildSeatSlots(players);
-      const prevFirstElim = roomData.lastFirstElimId || null;
-      list.forEach(p => {
-        p.alive = true;
-        p.role = 'citizen';
-        p.politicianUsed = false;
-        p.spotlight = false;
-        p.shielded = Boolean(prevFirstElim && p.id === prevFirstElim);
+    const seatOrder = buildSeatSlots(players);
+    const prevFirstElim = roomData.lastFirstElimId || null;
+    list.forEach(p => {
+      p.alive = true;
+      p.role = 'citizen';
+      p.politicianUsed = false;
+      p.spotlight = false;
+      p.shielded = Boolean(prevFirstElim && p.id === prevFirstElim);
+    });
+
+    let rem = [...list];
+    const giveRole = (rKey, cnt) => {
+      const picked = weightedPick(rem, cnt);
+      const pickedIds = new Set(picked.map(x => x.id));
+      picked.forEach(x => {
+        players[x.id].role = rKey;
+        players[x.id].specialCount = (players[x.id].specialCount || 0) + 1;
       });
+      rem = rem.filter(x => !pickedIds.has(x.id));
+    };
 
-      let rem = [...list];
-      const giveRole = (rKey, cnt) => {
-        const picked = weightedPick(rem, cnt);
-        const pickedIds = new Set(picked.map(x => x.id));
-        picked.forEach(x => {
-          players[x.id].role = rKey;
-          players[x.id].specialCount = (players[x.id].specialCount || 0) + 1;
-        });
-        rem = rem.filter(x => !pickedIds.has(x.id));
-      };
+    giveRole('mafia', roleCounts.mafia);
+    giveRole('police', roleCounts.police);
+    giveRole('doctor', roleCounts.doctor);
+    giveRole('politician', roleCounts.politician);
+    giveRole('spy', roleCounts.spy);
 
-      giveRole('mafia', roleCounts.mafia);
-      giveRole('police', roleCounts.police);
-      giveRole('doctor', roleCounts.doctor);
-      giveRole('politician', roleCounts.politician);
-      giveRole('spy', roleCounts.spy);
+    const gameNum = (roomData.gameNumber || 0) + 1;
+    const ratioVal = Number(document.getElementById('winCatchRatioSelect')?.value || roomData.winCatchRatio || 1);
 
-      const gameNum = (roomData.gameNumber || 0) + 1;
-      const ratioVal = Number(document.getElementById('winCatchRatioSelect')?.value || roomData.winCatchRatio || 1);
-
-      await roomRef.update({
-        phase: 'night',
-        dayCount: 1,
-        gameNumber: gameNum,
-        winCatchRatio: ratioVal,
-        timerEnd: Date.now() + 35000,
-        pausedRemainingMs: null,
-        seatOrder,
-        players,
-        actions: {},
-        votes: {},
-        guesses: {},
-        mafiaSignals: {},
-        topVotedId: null,
-        revoteUsed: false,
-        lastDefenseWord: '',
-        speakingQueue: [],
-        stageSpeakCounts: {},
-        currentSpeakerId: null,
-        talkClosed: false,
-        nextFirstSpeakerId: null,
-        lastDoctorTargetId: null,
-        lastSavedName: null,
-        lastNightReport: null,
-        lastFirstElimId: null,
-        lastNotice: '',
-        chatLocked: false
-      });
-      await clearChatForNewStage(`🎮 제${gameNum}판 시작! (조기 종료 목표 검거 비율 ${Math.round(ratioVal * 100)}%)`);
-    } finally {
-      isTransitioning = false;
-    }
+    roomRef.update({
+      phase: 'night',
+      dayCount: 1,
+      gameNumber: gameNum,
+      winCatchRatio: ratioVal,
+      timerEnd: Date.now() + 35000,
+      pausedRemainingMs: null,
+      seatOrder,
+      players,
+      actions: {},
+      votes: {},
+      guesses: {},
+      mafiaSignals: {},
+      topVotedId: null,
+      revoteUsed: false,
+      lastDefenseWord: '',
+      speakingQueue: [],
+      stageSpeakCounts: {},
+      currentSpeakerId: null,
+      talkClosed: false,
+      nextFirstSpeakerId: null,
+      lastDoctorTargetId: null,
+      lastSavedName: null,
+      lastNightReport: null,
+      lastFirstElimId: null,
+      lastNotice: '',
+      chatLocked: false
+    }).then(() => clearChatForNewStage(`🎮 제${gameNum}판 시작! (목표 검거 비율 ${Math.round(ratioVal * 100)}%)`)).finally(() => { isTransitioning = false; });
   }
 
   function finishByTimerAndRatio(isEarlyManual = false) {
@@ -2786,14 +2697,16 @@
     if (phase === 'night') {
       const acts = roomData.actions || {};
       const allActed = alive.length > 0 && alive.every(p => Boolean(acts[p.id]));
-      if (allActed || (roomData.timerEnd && now >= roomData.timerEnd)) resolveNight();
+      if (allActed) resolveNight();
+      else if (roomData.timerEnd && now >= roomData.timerEnd) finishByTimerAndRatio(false);
     } else if (phase === 'day_talk') {
-      if (roomData.timerEnd && now >= roomData.timerEnd) startVotePhase();
+      if (roomData.timerEnd && now >= roomData.timerEnd) finishByTimerAndRatio(false);
     } else if (phase === 'day_vote') {
       if (roomData.topVotedId && !roomData.revoteUsed) return;
       const vts = roomData.votes || {};
       const allVoted = alive.length > 0 && alive.every(p => Boolean(vts[p.id]));
-      if (allVoted || (roomData.timerEnd && now >= roomData.timerEnd)) resolveVote();
+      if (allVoted) resolveVote();
+      else if (roomData.timerEnd && now >= roomData.timerEnd) finishByTimerAndRatio(false);
     }
   }
 
@@ -2870,9 +2783,6 @@
       players,
       actions: {},
       mafiaSignals: {},
-      topVotedId: null,
-      revoteUsed: false,
-      lastDefenseWord: '',
       speakingQueue: [],
       stageSpeakCounts: {},
       currentSpeakerId: initSpeaker,

@@ -1405,19 +1405,28 @@
     }).join('');
   }
 
+  async function removeRoomFromDbByEncKey(encKey) {
+    const rawKey = decodeURIComponent(encKey);
+    await db.ref('rooms').child(rawKey).remove();
+    delete cachedRoomsSnapshot[rawKey];
+    delete cachedRoomsSnapshot[encKey];
+  }
+
   async function deleteRoomByKey(encodedKey, roomLabel, playerCnt, isCurrentRoom, skipConfirm = false) {
     if (!db) return;
     if (!skipConfirm) {
       const warnCurrent = isCurrentRoom ? '\n⚠️ 현재 방장이 접속 중인 방입니다!' : '';
       if (!confirm(`[${roomLabel}] 방(참여 ${playerCnt}명) 데이터를 영구 삭제할까요?${warnCurrent}`)) return;
     }
-    await db.ref('rooms/' + encodedKey).remove();
-    delete cachedRoomsSnapshot[decodeURIComponent(encodedKey)];
-    delete cachedRoomsSnapshot[encodedKey];
-    renderRoomsManageList();
-    if (isCurrentRoom) {
-      alert('현재 접속 중이던 방이 삭제되어 첫 화면으로 돌아갑니다.');
-      location.href = window.location.pathname;
+    try {
+      await removeRoomFromDbByEncKey(encodedKey);
+      renderRoomsManageList();
+      if (isCurrentRoom) {
+        alert('현재 접속 중이던 방이 삭제되어 첫 화면으로 돌아갑니다.');
+        location.href = window.location.pathname;
+      }
+    } catch (e) {
+      alert(`방 삭제 실패: ${e.message || e}`);
     }
   }
 
@@ -1437,17 +1446,24 @@
     const warnCurrent = hasCurrent ? '\n⚠️ 현재 방장이 접속 중인 방도 포함되어 있습니다!' : '';
     if (!confirm(`선택한 방 ${checkedBoxes.length}개를 삭제할까요?${warnCurrent}`)) return;
 
+    let deletedCnt = 0;
+    const failedLabels = [];
     for (const cb of checkedBoxes) {
-      const encKey = cb.dataset.roomKey;
-      await db.ref('rooms/' + encKey).remove();
-      const decKey = decodeURIComponent(encKey);
-      delete cachedRoomsSnapshot[decKey];
-      delete cachedRoomsSnapshot[encKey];
+      try {
+        await removeRoomFromDbByEncKey(cb.dataset.roomKey);
+        deletedCnt++;
+      } catch (e) {
+        failedLabels.push(`${cb.dataset.roomLabel || cb.dataset.roomKey}(${e.message || e})`);
+      }
     }
 
     renderRoomsManageList();
-    alert(`선택한 ${checkedBoxes.length}개 방을 삭제했습니다.`);
-    if (hasCurrent) {
+    if (failedLabels.length) {
+      alert(`${deletedCnt}개 삭제 완료, ${failedLabels.length}개 실패:\n${failedLabels.join('\n')}`);
+    } else {
+      alert(`선택한 ${deletedCnt}개 방을 삭제했습니다.`);
+    }
+    if (hasCurrent && deletedCnt > 0) {
       alert('현재 접속 중이던 방이 삭제되어 첫 화면으로 돌아갑니다.');
       location.href = window.location.pathname;
     }
@@ -1467,12 +1483,22 @@
     if (!targets.length) return alert(`${thresholdHours}시간 이상 지난 삭제 대상 방이 없습니다.`);
     if (!confirm(`${thresholdHours}시간 이상 경과한 묵은 방 ${targets.length}개를 일괄 삭제할까요?`)) return;
 
+    let deletedCnt = 0;
+    const failedKeys = [];
     for (const [roomKey] of targets) {
-      await db.ref('rooms/' + encodeURIComponent(roomKey)).remove();
-      delete cachedRoomsSnapshot[roomKey];
+      try {
+        await removeRoomFromDbByEncKey(encodeURIComponent(roomKey));
+        deletedCnt++;
+      } catch (e) {
+        failedKeys.push(`${roomKey}(${e.message || e})`);
+      }
     }
     renderRoomsManageList();
-    alert(`${targets.length}개 방을 정리했습니다.`);
+    if (failedKeys.length) {
+      alert(`${deletedCnt}개 정리 완료, ${failedKeys.length}개 실패:\n${failedKeys.join('\n')}`);
+    } else {
+      alert(`${deletedCnt}개 방을 정리했습니다.`);
+    }
   }
 
   function initAllFiveDropdowns() {
@@ -2683,7 +2709,7 @@
       dayCount: 1,
       gameNumber: gameNum,
       winCatchRatio: ratioVal,
-      timerEnd: Date.now() + 35000,
+      timerEnd: Date.now() + 90000,
       pausedRemainingMs: null,
       seatOrder,
       players,
@@ -2845,7 +2871,7 @@
       lastNotice: notice,
       pausedRemainingMs: null,
       phase: 'day_talk',
-      timerEnd: Date.now() + 150000
+      timerEnd: Date.now() + 300000
     }).then(() => clearChatForNewStage(`🌅 ${currentDay}일차 아침: ${notice}${spMsg}`)).finally(() => { isTransitioning = false; });
   }
 
